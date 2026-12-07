@@ -1,6 +1,28 @@
 # 🧩 How it works
 
-## The big picture
+## Why this exists
+
+- Automated checkers (axe, Lighthouse) read the code. They can't tell you what a blind user actually **hears**.
+- Desktop screen readers can already be automated. Phone screen readers on the **mobile web** could not.
+- Design-system teams want proof from real assistive tech before they change a component.
+
+## Overview
+
+```mermaid
+flowchart LR
+    you["🧑‍💻 Your script<br/>(any AT Driver client)"]
+    server["🖥️ talkover server"]
+    tb["🤖 TalkBack<br/>Android emulator"]
+    vo["🍎 VoiceOver<br/>iOS Simulator"]
+    you -- "next, previous..." --> server
+    server -- "what was said" --> you
+    server -- "swipes" --> tb
+    server -- "move commands" --> vo
+    tb -- "speech log" --> server
+    vo -- "speech" --> server
+```
+
+## The code
 
 The server doesn't know anything about phones. It speaks AT Driver and hands the real work to a **backend**: one for Android, one for iOS.
 
@@ -98,6 +120,13 @@ Things we learned 🧠
 - The API can only **move and read**. A double-tap sent by the test goes around VoiceOver (the checkbox doesn't toggle), so `activate` isn't offered on iOS.
 - If the runner dies, every waiting command fails right away instead of hanging.
 
+## 🚧 Limits
+
+- **iOS can only move and listen.** Apple's VoiceOver automation has no "activate" (double-tap), rotor or typing.
+- **Android works in the emulator only**, not on real phones yet.
+- Settings such as speech rate aren't exposed yet.
+- It has been tested with TalkBack 17 on an Android 17 emulator, and VoiceOver on iOS 27.2.
+
 ## ➕ Adding another screen reader
 
 Write a class that extends `Backend` (`src/backend.js`):
@@ -130,7 +159,7 @@ npm test
 | `test/android.test.js` | Log parsing, hint order, and the emulator console (against a fake console) |
 | `test/ios-bridge.test.js` | The command queue, results, errors and timeouts (against a fake runner) |
 
-The tests need no phone. To try the real thing, see the [quick start](../README.md#-quick-start). To make the demo GIFs:
+The tests need no phone. To try the real thing, see the [quick start](../README.md#quick-start). To make the demo GIFs:
 
 ```bash
 node scripts/record-demo.mjs android http://10.0.2.2:8771/checkbox.html 7 /tmp/demo

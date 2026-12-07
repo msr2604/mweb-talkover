@@ -9,6 +9,21 @@ ws://127.0.0.1:4382/session
 Every message you send looks like `{ "id": 1, "method": "...", "params": { ... } }`.
 You get back `{ "id": 1, "result": { ... } }` or `{ "id": 1, "error": "...", "message": "..." }`.
 
+## 🧑‍💻 The easy way: the built-in client
+
+```js
+import { ATDriverClient } from 'mweb-talkover/client';
+
+const at = await ATDriverClient.connect();          // ws://127.0.0.1:4382/session
+at.on('output', ({ data }) => console.log('🔊', data));
+await at.newSession();
+await at.navigate('https://designsystem.digital.gov/components/checkbox/');
+await at.next();                                     // also: previous(), activate(), gesture('swipeUp')
+at.close();
+```
+
+Any AT Driver client works too. The rest of this page shows the raw messages.
+
 ## 🗺️ A typical session
 
 ```mermaid
