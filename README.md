@@ -1,5 +1,7 @@
 # 📱🔊 mweb-talkover
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24913695.svg)](https://doi.org/10.5281/zenodo.24913695)
+
 **Ever wondered what a blind user actually *hears* on your website?** 🤔
 
 `talkover` drives the real **TalkBack** 🤖 and **VoiceOver** 🍎 through your web page and writes down every word they say. No phone needed: it uses the Android emulator and the iOS Simulator, and speaks the standard [W3C AT Driver](https://w3c.github.io/at-driver/) protocol.
