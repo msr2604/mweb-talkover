@@ -1,6 +1,6 @@
 # 📱🔊 mweb-talkover
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24913695.svg)](https://doi.org/10.5281/zenodo.24913695)
+[![CI](https://github.com/msr2604/mweb-talkover/actions/workflows/ci.yml/badge.svg)](https://github.com/msr2604/mweb-talkover/actions/workflows/ci.yml) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24913695.svg)](https://doi.org/10.5281/zenodo.24913695)
 
 **Ever wondered what a blind user actually *hears* on your website?** 🤔
 
