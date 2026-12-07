@@ -1,0 +1,48 @@
+# 🛠️ Setup
+
+Do this once per emulator or simulator.
+
+## 🤖 Android
+
+You need an emulator with **Google Play** (that's where TalkBack comes from) and the Android SDK's `adb`.
+
+Do these steps with TalkBack **off**, because TalkBack blocks normal taps and typing:
+
+- [ ] **Open Chrome once** and finish its welcome screens. Choose to stay signed out.
+- [ ] **Turn on TalkBack's speech log:** TalkBack settings → Advanced settings → Developer settings → Log output level → **Verbose**. Confirm the popup.
+- [ ] **Stop a popup that blocks the screen:**
+  ```bash
+  adb shell pm grant com.google.android.marvin.talkback android.permission.POST_NOTIFICATIONS
+  ```
+
+Start the emulator (a window is optional):
+
+```bash
+emulator -avd <your-avd> -no-window -no-audio &
+```
+
+> 💡 If you start with `-no-snapshot-save`, the settings above are kept only if they were saved in an earlier snapshot. When in doubt, boot once normally after setup.
+
+## 🍎 iOS
+
+You need **Xcode 27+** and an **iOS 27+ simulator**.
+
+```bash
+xcrun simctl list devices          # find your simulator's UDID
+npm run build:ios -- <udid>        # builds the helper test app (about 1 minute)
+```
+
+Build again after updating Xcode.
+
+## 🩺 Common problems
+
+| 😖 What you see | ✅ What to do |
+|---|---|
+| Android: every step says `(nothing)` | The speech log is off. Set TalkBack's Log output level to **Verbose** (see above). With `--verbose`, the server also warns about this. |
+| Android: gestures do nothing | Make sure `~/.emulator_console_auth_token` exists. The emulator creates it on first start. |
+| Android: TalkBack is stuck on after a crash | `adb shell settings put secure accessibility_enabled 0` |
+| iOS: `iOS runner is not built yet` | Run `npm run build:ios -- <udid>`. |
+| iOS: the first session takes a minute | That's normal. Xcode starts its test runner the first time. |
+| iOS: focus starts on Safari's address bar | Use `talkover:browser.navigate` to open pages. It turns VoiceOver on after the page loads, so focus starts in the page. |
+| `a session is already active` | Only one script can drive a phone at a time. Close the other one. |
+| The page won't load on Android | The emulator reaches your Mac at `10.0.2.2`, not `localhost`. Serve with `--bind 0.0.0.0` if needed. |

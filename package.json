@@ -4,6 +4,14 @@
   "description": "W3C AT Driver server for phone screen readers (TalkBack, VoiceOver) on mobile web pages",
   "type": "module",
   "bin": { "talkover": "src/cli.js" },
+  "exports": {
+    ".": "./src/server.js",
+    "./client": "./src/client.js"
+  },
+  "scripts": {
+    "test": "node --test test/",
+    "build:ios": "sh scripts/build-ios.sh"
+  },
   "engines": { "node": ">=22" },
   "license": "MIT",
   "dependencies": { "ws": "^8.18.0" }
