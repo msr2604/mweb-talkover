@@ -162,6 +162,8 @@ npm test
 The tests need no phone. To try the real thing, see the [quick start](../README.md#quick-start). To make the demo GIFs:
 
 ```bash
-node scripts/record-demo.mjs android http://10.0.2.2:8771/checkbox.html 7 /tmp/demo
+node scripts/record-demo.mjs android http://10.0.2.2:8771/checkbox.html 8 /tmp/demo
 swift scripts/make-gif.swift /tmp/demo docs/images/talkback-demo.gif 220 0 0.03
+node scripts/record-demo.mjs ios http://127.0.0.1:8771/checkbox.html 7 /tmp/demo-ios <simulator-udid>
+swift scripts/make-gif.swift /tmp/demo-ios docs/images/voiceover-demo.gif 220 0 0.03
 ```
