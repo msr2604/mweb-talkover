@@ -1,0 +1,6 @@
+ios/dd/
+*.xcresult
+*.log
+.DS_Store
+xcuserdata/
+__pycache__/

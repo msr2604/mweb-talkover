@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USWDS checkbox pilot</title>
+<link rel="stylesheet" href="https://unpkg.com/@uswds/uswds@3.14.0/dist/css/uswds.min.css">
+</head>
+<body>
+<main class="grid-container">
+<h1>Pilot start</h1>
+<fieldset class="usa-fieldset">
+  <legend class="usa-legend">USWDS fruit</legend>
+  <div class="usa-checkbox">
+    <input class="usa-checkbox__input" id="u-apple" type="checkbox" name="u" value="apple">
+    <label class="usa-checkbox__label" for="u-apple">Apple</label>
+  </div>
+  <div class="usa-checkbox">
+    <input class="usa-checkbox__input" id="u-pear" type="checkbox" name="u" value="pear" checked>
+    <label class="usa-checkbox__label" for="u-pear">Pear</label>
+  </div>
+</fieldset>
+<fieldset>
+  <legend>Native fruit</legend>
+  <input id="n-plum" type="checkbox" name="n" value="plum"> <label for="n-plum">Plum</label><br>
+  <input id="n-fig" type="checkbox" name="n" value="fig" checked> <label for="n-fig">Fig</label>
+</fieldset>
+<p>Pilot end</p>
+</main>
+<script src="https://unpkg.com/@uswds/uswds@3.14.0/dist/js/uswds.min.js"></script>
+</body>
+</html>
