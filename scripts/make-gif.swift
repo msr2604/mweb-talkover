@@ -16,7 +16,7 @@ struct Frame: Decodable { let file: String; let label: String; let said: String 
 struct Demo: Decodable { let title: String; let frames: [Frame] }
 let demo = try JSONDecoder().decode(Demo.self, from: Data(contentsOf: dir.appendingPathComponent("frames.json")))
 
-let captionHeight: CGFloat = 92
+let captionHeight: CGFloat = 116
 let titleHeight: CGFloat = 26
 let gif = CGImageDestinationCreateWithURL(out as CFURL, UTType.gif.identifier as CFString, demo.frames.count, nil)!
 CGImageDestinationSetProperties(gif, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
@@ -48,7 +48,7 @@ for frame in demo.frames {
         ctx.restoreGState()
         let y = titleHeight + shotHeight
         draw("👆 \(frame.label)", in: CGRect(x: 6, y: y + 6, width: width - 12, height: 18), size: 11, weight: .regular, color: NSColor(calibratedWhite: 0.7, alpha: 1))
-        draw("🔊 “\(frame.said)”", in: CGRect(x: 8, y: y + 26, width: width - 16, height: captionHeight - 30), size: 14, weight: .semibold, color: NSColor(calibratedRed: 1, green: 0.85, blue: 0.35, alpha: 1))
+        draw("🔊 “\(frame.said)”", in: CGRect(x: 8, y: y + 26, width: width - 16, height: captionHeight - 30), size: 13, weight: .semibold, color: NSColor(calibratedRed: 1, green: 0.85, blue: 0.35, alpha: 1))
         return true
     }
     let rendered = image.cgImage(forProposedRect: nil, context: nil, hints: nil)!

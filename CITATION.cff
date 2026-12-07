@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "mweb-talkover: automated TalkBack and VoiceOver testing of mobile web pages"
+abstract: >-
+  A W3C AT Driver server that drives the real TalkBack (Android emulator, Chrome)
+  and VoiceOver (iOS Simulator, Safari) screen readers through web pages and records
+  exactly what they speak.
+type: software
+authors:
+  - given-names: Mayuresh
+    family-names: Raut
+    affiliation: Independent Researcher
+    orcid: "https://orcid.org/0009-0009-4209-4029"
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/msr2604/mweb-talkover"
+keywords:
+  - accessibility
+  - screen reader
+  - TalkBack
+  - VoiceOver
+  - mobile web
+  - AT Driver
+  - testing

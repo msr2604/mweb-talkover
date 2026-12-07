@@ -2,17 +2,51 @@
   "name": "mweb-talkover",
   "version": "0.1.0",
   "description": "W3C AT Driver server for phone screen readers (TalkBack, VoiceOver) on mobile web pages",
+  "keywords": [
+    "accessibility",
+    "a11y",
+    "screen-reader",
+    "talkback",
+    "voiceover",
+    "at-driver",
+    "mobile-web",
+    "testing"
+  ],
+  "author": "Mayuresh Raut",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/msr2604/mweb-talkover.git"
+  },
+  "homepage": "https://github.com/msr2604/mweb-talkover#readme",
+  "bugs": {
+    "url": "https://github.com/msr2604/mweb-talkover/issues"
+  },
   "type": "module",
-  "bin": { "talkover": "src/cli.js" },
+  "bin": {
+    "talkover": "src/cli.js"
+  },
   "exports": {
     ".": "./src/server.js",
     "./client": "./src/client.js"
   },
+  "files": [
+    "src/",
+    "ios/Talkover.xcodeproj/",
+    "ios/Host/",
+    "ios/TalkoverUITests/",
+    "scripts/build-ios.sh",
+    "LICENSE",
+    "README.md"
+  ],
   "scripts": {
     "test": "node --test test/",
     "build:ios": "sh scripts/build-ios.sh"
   },
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "license": "MIT",
-  "dependencies": { "ws": "^8.18.0" }
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
 }

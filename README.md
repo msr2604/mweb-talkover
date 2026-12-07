@@ -6,7 +6,7 @@
 
 | 🤖 TalkBack · Chrome | 🍎 VoiceOver · Safari |
 |:---:|:---:|
-| ![TalkBack demo](docs/images/talkback-demo.gif) | ![VoiceOver demo](docs/images/voiceover-demo.gif) |
+| <img src="docs/images/talkback-demo.gif" alt="TalkBack demo" width="220"> | <img src="docs/images/voiceover-demo.gif" alt="VoiceOver demo" width="220"> |
 
 *Same page, two screen readers, two different stories.* 👀
 
@@ -37,3 +37,5 @@ next  4 Apple
 ## 📄 License
 
 MIT. Go make the web talk nicer. 💬
+
+<sub>TalkBack, Android and Chrome are trademarks of Google LLC. VoiceOver, iOS and Safari are trademarks of Apple Inc. This project is not affiliated with or endorsed by Google or Apple.</sub>

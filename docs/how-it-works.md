@@ -163,5 +163,5 @@ The tests need no phone. To try the real thing, see the [quick start](../README.
 
 ```bash
 node scripts/record-demo.mjs android http://10.0.2.2:8771/checkbox.html 7 /tmp/demo
-swift scripts/make-gif.swift /tmp/demo docs/images/talkback-demo.gif 280 0 0.03
+swift scripts/make-gif.swift /tmp/demo docs/images/talkback-demo.gif 220 0 0.03
 ```
