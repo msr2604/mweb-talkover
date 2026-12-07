@@ -4,9 +4,9 @@
 
 **Ever wondered what your website actually *sounds like* with a screen reader?** 🤔
 
-`talkover` drives the real **TalkBack** <img src="https://cdn.simpleicons.org/android/3DDC84" alt="Android" height="16" align="center"> and **VoiceOver** <img src="https://cdn.simpleicons.org/apple/000000/ffffff" alt="Apple" height="16" align="center"> through your web page and writes down every word they say. No phone needed: it uses the Android emulator and the iOS Simulator, and speaks the standard [W3C AT Driver](https://w3c.github.io/at-driver/) protocol.
+`talkover` drives the real **TalkBack** and **VoiceOver** through your web page and writes down every word they say. No phone needed: it uses the Android emulator and the iOS Simulator, and speaks the standard [W3C AT Driver](https://w3c.github.io/at-driver/) protocol.
 
-| <img src="https://cdn.simpleicons.org/android/3DDC84" alt="Android" height="20" align="center"> TalkBack · Chrome | <img src="https://cdn.simpleicons.org/apple/000000/ffffff" alt="Apple" height="20" align="center"> VoiceOver · Safari |
+| <img src="https://cdn.simpleicons.org/android/3DDC84" alt="" height="32"><br>TalkBack · Chrome | <img src="https://cdn.simpleicons.org/apple/000000/ffffff" alt="" height="32"><br>VoiceOver · Safari |
 |:---:|:---:|
 | <img src="docs/images/talkback-demo.gif" alt="TalkBack demo" width="220"> | <img src="docs/images/voiceover-demo.gif" alt="VoiceOver demo" width="220"> |
 
