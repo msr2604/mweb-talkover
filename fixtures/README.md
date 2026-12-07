@@ -1,7 +1,16 @@
-# 🧪 Test pages
+# 🧪 Demo pages
 
-Small pages that put a design-system component next to its plain HTML version.
+Small plain HTML pages for trying `talkover` and making the demo GIFs. No design system, no network needed.
 
-- `checkbox.html`: USWDS checkboxes next to native ones.
+| Page | What's on it |
+|---|---|
+| `checkbox.html` | Native checkboxes and ARIA `role="checkbox"` ones |
+| `radios.html` | Native radios and an ARIA `radiogroup` |
+| `buttons.html` | Normal, disabled, `aria-disabled`, toggle, icon-only, link and `div` buttons |
+| `dialog.html` | A native `<dialog>` |
 
-USWDS styles and scripts are loaded from unpkg, not copied here. The [U.S. Web Design System](https://github.com/uswds/uswds) is in the public domain in the U.S., and its fonts and some parts use their own open licenses (see its LICENSE.md).
+Serve them, then open `http://10.0.2.2:8771/` from the Android emulator or `http://127.0.0.1:8771/` from the iOS Simulator:
+
+```bash
+python3 -m http.server 8771 --directory fixtures
+```

@@ -3,30 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>USWDS checkbox pilot</title>
-<link rel="stylesheet" href="https://unpkg.com/@uswds/uswds@3.14.0/dist/css/uswds.min.css">
+<title>Checkbox demo</title>
+<style>body{font:18px/1.5 system-ui,sans-serif;margin:1rem}fieldset{margin:1rem 0}[role=checkbox],[role=radio]{cursor:pointer;padding:.25rem 0}[role=checkbox]::before{content:"☐ "}[role=checkbox][aria-checked=true]::before{content:"☑ "}[role=radio]::before{content:"○ "}[role=radio][aria-checked=true]::before{content:"● "}</style>
 </head>
 <body>
-<main class="grid-container">
-<h1>Pilot start</h1>
-<fieldset class="usa-fieldset">
-  <legend class="usa-legend">USWDS fruit</legend>
-  <div class="usa-checkbox">
-    <input class="usa-checkbox__input" id="u-apple" type="checkbox" name="u" value="apple">
-    <label class="usa-checkbox__label" for="u-apple">Apple</label>
-  </div>
-  <div class="usa-checkbox">
-    <input class="usa-checkbox__input" id="u-pear" type="checkbox" name="u" value="pear" checked>
-    <label class="usa-checkbox__label" for="u-pear">Pear</label>
-  </div>
-</fieldset>
+<main>
+<h1>Demo start</h1>
 <fieldset>
   <legend>Native fruit</legend>
-  <input id="n-plum" type="checkbox" name="n" value="plum"> <label for="n-plum">Plum</label><br>
-  <input id="n-fig" type="checkbox" name="n" value="fig" checked> <label for="n-fig">Fig</label>
+  <input id="apple" type="checkbox" name="fruit" value="apple"> <label for="apple">Apple</label><br>
+  <input id="pear" type="checkbox" name="fruit" value="pear" checked> <label for="pear">Pear</label>
 </fieldset>
-<p>Pilot end</p>
+<div role="group" aria-labelledby="custom-label">
+  <p id="custom-label">Custom fruit</p>
+  <div role="checkbox" tabindex="0" aria-checked="false" id="plum">Plum</div>
+  <div role="checkbox" tabindex="0" aria-checked="true" id="fig">Fig</div>
+</div>
+<p>Demo end</p>
+<script>
+for (const box of document.querySelectorAll("[role=checkbox]")) {
+  const toggle = () => box.setAttribute("aria-checked", box.getAttribute("aria-checked") !== "true");
+  box.addEventListener("click", toggle);
+  box.addEventListener("keydown", e => { if (e.key === " ") { e.preventDefault(); toggle(); } });
+}
+</script>
 </main>
-<script src="https://unpkg.com/@uswds/uswds@3.14.0/dist/js/uswds.min.js"></script>
 </body>
 </html>

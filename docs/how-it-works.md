@@ -2,7 +2,7 @@
 
 ## Why this exists
 
-- Automated checkers (axe, Lighthouse) read the code. They can't tell you what a blind user actually **hears**.
+- Automated checkers (axe, Lighthouse) read the code. They can't tell you what a screen reader actually **says**.
 - Desktop screen readers can already be automated. Phone screen readers on the **mobile web** could not.
 - Design-system teams want proof from real assistive tech before they change a component.
 

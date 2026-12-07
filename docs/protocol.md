@@ -17,7 +17,7 @@ import { ATDriverClient } from 'mweb-talkover/client';
 const at = await ATDriverClient.connect();          // ws://127.0.0.1:4382/session
 at.on('output', ({ data }) => console.log('🔊', data));
 await at.newSession();
-await at.navigate('https://designsystem.digital.gov/components/checkbox/');
+await at.navigate('http://10.0.2.2:8771/checkbox.html');     // Android emulator → your Mac
 await at.next();                                     // also: previous(), activate(), gesture('swipeUp')
 at.close();
 ```
