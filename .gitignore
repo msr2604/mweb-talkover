@@ -4,3 +4,4 @@ ios/dd/
 .DS_Store
 xcuserdata/
 __pycache__/
+node_modules/

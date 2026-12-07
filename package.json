@@ -1,0 +1,10 @@
+{
+  "name": "mweb-talkover",
+  "version": "0.1.0",
+  "description": "W3C AT Driver server for phone screen readers (TalkBack, VoiceOver) on mobile web pages",
+  "type": "module",
+  "bin": { "talkover": "src/cli.js" },
+  "engines": { "node": ">=22" },
+  "license": "MIT",
+  "dependencies": { "ws": "^8.18.0" }
+}
