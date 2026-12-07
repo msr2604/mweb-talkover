@@ -13,6 +13,7 @@ import { SpeechParser, followLogcat } from './talkback-log.js';
 
 const TALKBACK_PACKAGE = 'com.google.android.marvin.talkback';
 const TALKBACK_SERVICE = `${TALKBACK_PACKAGE}/${TALKBACK_PACKAGE}.TalkBackService`;
+const CHROME_PACKAGE = 'com.android.chrome';
 
 // Gesture shape. Swipes faster than ~300 ms are dropped, so: 8 steps x 40 ms.
 const SWIPE_STEPS = 8;
@@ -27,6 +28,13 @@ const STARTUP_MS = 4000;
 export function adbPath() {
   const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || path.join(os.homedir(), 'Library/Android/sdk');
   return path.join(sdk, 'platform-tools', 'adb');
+}
+
+// After opening a page, TalkBack reads what it focused, then the window title ("Chrome: ...").
+// Focus is on the page when the last thing it focused is the web view ("<title>. Webview").
+export function focusIsOnPage(said) {
+  const focused = said.filter((data) => !data.startsWith('Chrome')).at(-1) ?? '';
+  return /\bWebview$/i.test(focused);
 }
 
 export class AndroidBackend extends Backend {
@@ -46,7 +54,7 @@ export class AndroidBackend extends Backend {
     const talkback = await this.adbShell('dumpsys', 'package', TALKBACK_PACKAGE).catch(() => '');
     const atVersion = talkback.match(/versionName=(\S+)/)?.[1];
     if (!atVersion) throw new ATDriverError(ErrorCode.sessionNotCreated, `TalkBack not found on ${this.serial} (is the emulator running a Google Play image?)`);
-    const chrome = (await this.adbShell('dumpsys', 'package', 'com.android.chrome')).match(/versionName=(\S+)/)?.[1] ?? 'unknown';
+    const chrome = (await this.adbShell('dumpsys', 'package', CHROME_PACKAGE)).match(/versionName=(\S+)/)?.[1] ?? 'unknown';
     return {
       atName: 'TalkBack',
       atVersion,
@@ -85,12 +93,29 @@ export class AndroidBackend extends Backend {
   }
 
   async navigate(url) {
+    // Right after TalkBack starts, focus can still land on Chrome's toolbar, so try once more.
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const said = await this.#openInFreshChrome(url);
+      if (focusIsOnPage(said)) return;
+      this.log(`TalkBack focus may not be on the page (try ${attempt}); it said: ${JSON.stringify(said.join(' · '))}`);
+    }
+  }
+
+  // Opens `url` in a freshly started Chrome and returns what TalkBack said meanwhile.
+  async #openInFreshChrome(url) {
+    // A fresh Chrome puts TalkBack's focus on the page; a running one may leave it on the toolbar.
+    await this.adbShell('am', 'force-stop', CHROME_PACKAGE);
+    const said = [];
+    const record = ({ data }) => said.push(data);
+    this.on('output', record);
     // TalkBack announces the new window as "Chrome: <page title>"; that is our "page is ready" signal.
     const ready = this.#waitForSpeech((data) => data.startsWith('Chrome'), PAGE_LOAD_TIMEOUT_MS);
-    await this.adbShell('am', 'start', '-a', 'android.intent.action.VIEW', '-d', `'${url.replaceAll("'", '%27')}'`, 'com.android.chrome');
+    await this.adbShell('am', 'start', '-a', 'android.intent.action.VIEW', '-d', `'${url.replaceAll("'", '%27')}'`, CHROME_PACKAGE);
     if (!(await ready)) this.log('TalkBack did not announce the Chrome window; continuing anyway');
     await sleep(PAGE_SETTLE_MS);
     this.parser.flush();
+    this.off('output', record);
+    return said;
   }
 
   // Resolves true when TalkBack says something matching `test`, or false after `timeoutMs`.

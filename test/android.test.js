@@ -6,6 +6,7 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import { parseSpeech, SpeechParser } from '../src/android/talkback-log.js';
 import { EmulatorConsole } from '../src/android/emulator-console.js';
+import { focusIsOnPage } from '../src/android/backend.js';
 
 const TEXT = (t) => `12-06 18:26:37.160  1124  1124 D talkback: Actors: act() eventId=x part=Part= speech= action=SPEAK  text="${t}"  options= queueMode=QUEUE`;
 const HINT = (h) => `12-06 18:26:37.160  1124  1124 D talkback: Actors: act() eventId=x part=Part= speech= action=SPEAK  hint= ${h}  hintSpeakOptions= queueMode=QUEUE`;
@@ -55,4 +56,10 @@ test('EmulatorConsole authenticates, sends touches, and reports KO and disconnec
   await console.touch(10, 20, false); // still usable after a KO
   assert.deepEqual(received, ['auth secret', 'event mouse 10 21 0 1', 'bad', 'event mouse 10 20 0 0']);
   await assert.rejects(console.command('quit'), /closed/);
+});
+
+test('focusIsOnPage checks where TalkBack focus landed after opening a page', () => {
+  assert.equal(focusIsOnPage(['Browse mode on', '0 percent. Progress bar', 'Checkbox demo. Webview', 'Chrome: Checkbox demo']), true);
+  assert.equal(focusIsOnPage(['0 percent. Progress bar', 'Chrome', 'Browse mode on', 'Checkbox demo. Webview', 'Open the home page. Button', 'Chrome: Checkbox demo']), false, 'focus moved on to the toolbar');
+  assert.equal(focusIsOnPage([]), false);
 });

@@ -91,6 +91,7 @@ Things we learned the hard way 🧠
 - Logcat's own filters (`talkback:V *:S`, `-e`) drop TalkBack 17's lines. We read the full stream and filter it ourselves.
 - TalkBack writes the hint ("Double-tap to toggle") **before** the item text, but speaks it **after**. We put it back in spoken order.
 - `navigate` waits until TalkBack announces "Chrome: …", which means the page is ready.
+- If Chrome is already running, TalkBack's focus can start on the toolbar instead of the page. So `navigate` restarts Chrome first, checks that focus landed on the page ("<title>. Webview"), and tries once more if it didn't.
 - `stop` removes only TalkBack from the enabled services and leaves any others alone.
 
 ## 🍎 iOS: a test that never ends

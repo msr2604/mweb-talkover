@@ -23,6 +23,8 @@ emulator -avd <your-avd> -no-window -no-audio &
 
 > 💡 If you start with `-no-snapshot-save`, the settings above are kept only if they were saved in an earlier snapshot. When in doubt, boot once normally after setup.
 
+> ⚠️ **New or wiped emulator?** Do the checklist again. A recreated emulator (or "Wipe Data") forgets Chrome's welcome screens and resets TalkBack's Log output level, so every step would say `(nothing)`.
+
 ## 🍎 iOS
 
 You need **Xcode 27+** and an **iOS 27+ simulator**.
@@ -40,6 +42,7 @@ Build again after updating Xcode.
 |---|---|
 | Android: every step says `(nothing)` | The speech log is off. Set TalkBack's Log output level to **Verbose** (see above). With `--verbose`, the server also warns about this. |
 | Android: gestures do nothing | Make sure `~/.emulator_console_auth_token` exists. The emulator creates it on first start. |
+| Android: `TalkBack focus may not be on the page` | `navigate` restarts Chrome and retries once on its own. If it fails twice, Chrome's welcome screens or a popup may be showing. Open Chrome once with TalkBack off and close them. |
 | Android: TalkBack is stuck on after a crash | `adb shell settings put secure accessibility_enabled 0` |
 | iOS: `iOS runner is not built yet` | Run `npm run build:ios -- <udid>`. |
 | iOS: the first session takes a minute | That's normal. Xcode starts its test runner the first time. |

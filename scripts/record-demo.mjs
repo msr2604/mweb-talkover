@@ -26,14 +26,18 @@ async function screenshot(file) {
 
 const at = await ATDriverClient.connect();
 let heard = [];
-at.on('output', ({ data, hint }) => { if (!hint) heard.push(data); });
+let hints = [];
+at.on('output', ({ data, hint }) => (hint ? hints : heard).push(data));
 const frames = [];
 const capture = async (label) => {
   const file = `${String(frames.length).padStart(2, '0')}.png`;
   await screenshot(path.join(outDir, file));
-  frames.push({ file, label, said: heard.join(' · ') || '(silence)' });
+  // `said` is the GIF caption; TalkBack's usage hints are kept next to it in frames.json.
+  frames.push({ file, label, said: heard.join(' · ') || '(silence)', ...(hints.length && { hint: hints.join(' · ') }) });
   heard = [];
-  console.log(`${label}: ${frames.at(-1).said}`);
+  hints = [];
+  const { said, hint } = frames.at(-1);
+  console.log(`${label}: ${said}${hint ? ` | (hint) ${hint}` : ''}`);
 };
 
 try {
