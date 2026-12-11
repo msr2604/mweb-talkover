@@ -17,7 +17,7 @@ import { EventEmitter } from 'node:events';
  * Base class for backends. Subclasses override the methods below and call `this.speak()`
  * whenever the screen reader says something.
  *
- * Events: 'output' ({ data: string, hint?: boolean })
+ * Events: 'output' ({ data: string, hint?: boolean, truncated?: boolean })
  */
 export class Backend extends EventEmitter {
   /** Gestures this backend can perform (a Set of Gesture names). */
@@ -39,7 +39,7 @@ export class Backend extends EventEmitter {
   async gesture(_gesture, _options) { throw new Error('not implemented'); }
 
   /** Report speech to the server. */
-  speak(data, { hint = false } = {}) {
-    if (data) this.emit('output', { data, hint });
+  speak(data, { hint = false, truncated = false } = {}) {
+    if (data) this.emit('output', { data, hint, truncated });
   }
 }

@@ -36,6 +36,8 @@ npm run build:ios -- <udid>        # builds the helper test app (about 1 minute)
 
 Build again after updating Xcode.
 
+If exactly one simulator is booted, `talkover` uses it. Otherwise pass `--udid`. A simulator that is off gets booted for you (this adds about 30 s).
+
 ## 🩺 Common problems
 
 | 😖 What you see | ✅ What to do |
@@ -47,5 +49,8 @@ Build again after updating Xcode.
 | iOS: `iOS runner is not built yet` | Run `npm run build:ios -- <udid>`. |
 | iOS: the first session takes a minute | That's normal. Xcode starts its test runner the first time. |
 | iOS: focus starts on Safari's address bar | Use `talkover:browser.navigate` to open pages. It turns VoiceOver on after the page loads, so focus starts in the page. |
+| iOS: `has not loaded accessibility`, or the runner stops (`xcodebuild exit 65`) | Safari's accessibility gets stuck after many sessions on one boot. Restart the simulator: `xcrun simctl shutdown <udid>`, then run again. |
+| iOS: `Failed to send moveForward command` | VoiceOver wasn't ready. The server already retries once. If it still fails, restart the simulator. |
+| `port 4382 is in use` | A `talkover serve` is still running. Stop it, or use it with `--endpoint ws://127.0.0.1:4382/session`. |
 | `a session is already active` | Only one script can drive a phone at a time. Close the other one. |
-| The page won't load on Android | The emulator reaches your Mac at `10.0.2.2`, not `localhost`. Serve with `--bind 0.0.0.0` if needed. |
+| The page won't load on Android | The emulator reaches your Mac at `10.0.2.2`, not `localhost`. The easy way: let talkover serve the folder with `--serve <folder>`. |

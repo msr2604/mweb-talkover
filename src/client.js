@@ -55,7 +55,9 @@ export class ATDriverClient extends EventEmitter {
 
   #onMessage(msg) {
     if (msg.method === 'interaction.capturedOutput') {
-      this.emit('output', { data: msg.params.data, hint: Boolean(msg.params['talkover:hint']) });
+      // `at`: when the client got it (ms since 1970). `truncated`: the screen reader's API cut the text short.
+      const { data, 'talkover:hint': hint, 'talkover:truncated': truncated } = msg.params;
+      this.emit('output', { data, hint: Boolean(hint), truncated: Boolean(truncated), at: Date.now() });
       return;
     }
     const waiting = this.pending.get(msg.id);

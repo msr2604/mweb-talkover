@@ -18,23 +18,38 @@ You'll need Node 22+, plus the Android emulator or Xcode 27+. First do the [one-
 
 ```bash
 npm install
-node src/cli.js serve --platform android        # or: --platform ios --udid <simulator-udid>
-node examples/walk.mjs https://example.com/ 10  # 👉 swipe right 10 times
+npx talkover walk checkbox.html --serve fixtures --platform android   # or: --platform ios
 ```
 
-And out comes the transcript 🎧:
+That one command starts the screen reader, opens the page, swipes through it and prints the transcript 🎧:
 
 ```
 next  3 Apple. Check box | (hint) Double-tap to toggle
 next  4 checked. Pear. Check box | (hint) Double-tap to toggle
 ```
 
+Any URL works too: `npx talkover walk https://example.com/ --platform ios`.
+
+## 🧰 What it can do
+
+| Command | What you get |
+|---|---|
+| `talkover walk` | The transcript of one page, top to bottom |
+| `talkover repeat` + `talkover report` | Many pages walked several times, and a report that shows if the runs agree |
+| `talkover record` | A captioned video and GIF of the walk, like the ones above |
+| `talkover serve` | The plain AT Driver server, for your own client |
+
 ## 📚 Docs
 
 - 🛠️ [Setup](docs/setup.md): get the emulator and simulator ready, and fix common problems
-- 🔌 [Protocol](docs/protocol.md): commands, events and a client example
-- 🧩 [How it works](docs/how-it-works.md): fake fingers, speech logs, and how to add a screen reader
+- 🚶 [Walk, repeat, report](docs/commands.md): transcripts and repeat checks
+- 🎬 [Videos and GIFs](docs/videos.md): record a walk with captions
+- 🧑‍💻 [Use it from a script](docs/scripting.md): the same tools as JavaScript functions
+- 🔌 [Protocol](docs/protocol.md): AT Driver commands and events
+- 🧩 [How it works](docs/how-it-works.md): fake fingers and speech logs
+- 🗺️ [Code map](docs/code-map.md): what lives where, tests, adding a screen reader
 - 🧪 [Demo pages](fixtures/): small pages to try it on
+- 📝 [Changelog](CHANGELOG.md)
 
 ## 📄 License
 

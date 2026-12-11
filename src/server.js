@@ -15,7 +15,7 @@ import { sessionCommands } from './commands.js';
  * @param {number} [o.port=4382]   0 picks a free port
  * @param {string} [o.host='127.0.0.1']
  * @param {(msg: string) => void} [o.log]
- * @returns {Promise<http.Server>}
+ * @returns {Promise<http.Server & { shutdown: () => void }>}
  */
 export function createServer({ backend, port = 4382, host = '127.0.0.1', log = () => {} }) {
   const commands = sessionCommands(backend);
@@ -37,9 +37,10 @@ export function createServer({ backend, port = 4382, host = '127.0.0.1', log = (
   });
 
   // Screen reader speech -> interaction.capturedOutput event.
-  backend.on('output', ({ data, hint }) => {
+  backend.on('output', ({ data, hint, truncated }) => {
     if (!session?.ready) return;
-    send(session.ws, { method: 'interaction.capturedOutput', params: hint ? { data, 'talkover:hint': true } : { data } });
+    const params = { data, ...(hint && { 'talkover:hint': true }), ...(truncated && { 'talkover:truncated': true }) };
+    send(session.ws, { method: 'interaction.capturedOutput', params });
   });
 
   wss.on('connection', (ws) => {
@@ -105,6 +106,13 @@ export function createServer({ backend, port = 4382, host = '127.0.0.1', log = (
     log(`-> ${JSON.stringify(obj)}`);
   }
   function sendError(ws, id, error, message) { send(ws, { id, error, message }); }
+
+  /** Stop for good: drop every client (WebSocket and HTTP) and stop listening. `close()` alone waits for them. */
+  httpServer.shutdown = () => {
+    for (const ws of wss.clients) ws.terminate();
+    httpServer.closeAllConnections();
+    httpServer.close();
+  };
 
   return new Promise((resolve, reject) => {
     httpServer.once('error', reject);

@@ -15,7 +15,7 @@ class FakeBackend extends Backend {
   async start() { this.calls.push('start'); await sleep(this.startDelay); if (this.failStart) throw new Error('boom'); }
   async stop() { this.calls.push('stop'); }
   async navigate(url) { this.calls.push(`navigate ${url}`); this.speak('Page'); }
-  async gesture(g, o) { this.calls.push(`${g} ${JSON.stringify(o)}`); this.speak(`did ${g}`); this.speak('a hint', { hint: true }); }
+  async gesture(g, o) { this.calls.push(`${g} ${JSON.stringify(o)}`); this.speak(`did ${g}`); this.speak('a hint', { hint: true }); this.speak('cut', { truncated: true }); }
 }
 
 async function setup(t) {
@@ -34,7 +34,7 @@ test('session, intents and captured output', async (t) => {
   const { backend, connect } = await setup(t);
   const at = await connect();
   const heard = [];
-  at.on('output', (o) => heard.push(o));
+  at.on('output', ({ at: time, ...o }) => { assert.ok(time > 0); heard.push(o); });
 
   const caps = await at.newSession({ atName: 'talkback', platformName: 'Android' });
   assert.equal(caps.atName, 'TalkBack');
@@ -44,9 +44,11 @@ test('session, intents and captured output', async (t) => {
   await at.next({ settleMs: 5 });
   await at.activate();
   assert.deepEqual(heard, [
-    { data: 'Page', hint: false },
-    { data: 'did swipeRight', hint: false }, { data: 'a hint', hint: true },
-    { data: 'did doubleTap', hint: false }, { data: 'a hint', hint: true },
+    { data: 'Page', hint: false, truncated: false },
+    { data: 'did swipeRight', hint: false, truncated: false }, { data: 'a hint', hint: true, truncated: false },
+    { data: 'cut', hint: false, truncated: true },
+    { data: 'did doubleTap', hint: false, truncated: false }, { data: 'a hint', hint: true, truncated: false },
+    { data: 'cut', hint: false, truncated: true },
   ]);
   assert.deepEqual(backend.calls.slice(1), [
     'navigate http://localhost:8770/', 'swipeRight {"settleMs":5}', 'doubleTap {}',

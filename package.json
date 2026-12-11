@@ -1,6 +1,6 @@
 {
   "name": "mweb-talkover",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "W3C AT Driver server for phone screen readers (TalkBack, VoiceOver) on mobile web pages",
   "keywords": [
     "accessibility",
@@ -27,10 +27,12 @@
   },
   "exports": {
     ".": "./src/server.js",
-    "./client": "./src/client.js"
+    "./client": "./src/client.js",
+    "./tools": "./src/tools/index.js"
   },
   "files": [
     "src/",
+    "macos/",
     "ios/Talkover.xcodeproj/",
     "ios/Host/",
     "ios/TalkoverUITests/",

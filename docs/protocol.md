@@ -24,6 +24,8 @@ at.close();
 
 Any AT Driver client works too. The rest of this page shows the raw messages.
 
+> 💡 Just want transcripts? You don't need the protocol at all: see [Walk, repeat, report](commands.md).
+
 ## 🗺️ A typical session
 
 ```mermaid
@@ -64,7 +66,8 @@ Starts the screen reader. Only one session can run at a time.
 ```json
 { "id": 1, "result": { "sessionId": "4f97…", "capabilities": {
   "atName": "TalkBack", "atVersion": "17.0.0.889642762", "platformName": "android",
-  "talkover:platformVersion": "17", "talkover:browser": "Chrome 145.0.7632.218", "talkover:device": "emulator-5554" } } }
+  "talkover:platformVersion": "17", "talkover:browser": "Chrome 145.0.7632.218",
+  "talkover:device": "emulator-5554", "talkover:deviceId": "emulator-5554" } } }
 ```
 
 `atName`, `atVersion` and `platformName` are checked if you send them (case doesn't matter). Closing the WebSocket ends the session and turns the screen reader off.
@@ -72,6 +75,8 @@ Starts the screen reader. Only one session can run at a time.
 ### `talkover:browser.navigate`
 
 Opens a page in Chrome (Android) or Safari (iOS). It returns once the page is ready.
+
+Browsers like to show a cached copy. If the page changes between runs, add a fresh query string (the walk tools do this for you).
 
 ```json
 { "id": 2, "method": "talkover:browser.navigate", "params": { "url": "http://10.0.2.2:8771/checkbox.html" } }
@@ -116,6 +121,12 @@ One event for each phrase the screen reader says:
 ```
 
 `talkover:hint` marks TalkBack's usage hints. VoiceOver puts its hints in the same phrase.
+
+`talkover:truncated` means the phrase was cut short. Apple's VoiceOver API returns at most 64 characters per phrase:
+
+```json
+{ "method": "interaction.capturedOutput", "params": { "data": "Text input description You can enter up to 25 characters This is", "talkover:truncated": true } }
+```
 
 ## ⚠️ Errors
 

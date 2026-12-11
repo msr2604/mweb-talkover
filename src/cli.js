@@ -1,62 +1,48 @@
 #!/usr/bin/env node
-// talkover serve --platform android|ios ...
+// talkover <command> ...   Each command lives in src/cli/<command>.js.
 import { parseArgs } from 'node:util';
-import { createServer } from './server.js';
-import { AndroidBackend } from './android/backend.js';
-import { IOSBackend } from './ios/backend.js';
 
-const USAGE = `usage:
-  talkover serve --platform android [--serial emulator-5554] [--port 4382] [--verbose]
-  talkover serve --platform ios --udid <simulator-udid> [--port 4382] [--verbose]`;
+const COMMANDS = {
+  walk: 'walk a page and print what the screen reader says',
+  repeat: 'walk pages several times and save every walk',
+  report: 'turn saved walks into a Markdown report',
+  record: 'make a captioned video and GIF of a walk',
+  caption: 'caption a recording again',
+  gif: 'make a GIF from a recorded video',
+  serve: 'run the AT Driver server for your own client',
+};
+const USAGE = `usage: talkover <command> [options]
 
+${Object.entries(COMMANDS).map(([name, what]) => `  ${name.padEnd(8)} ${what}`).join('\n')}
+
+"talkover <command> --help" shows the options of a command.`;
+
+const [name, ...rest] = process.argv.slice(2);
+if (!name || name === '--help' || name === '-h') {
+  console.log(USAGE);
+  process.exit(name ? 0 : 2);
+}
+if (!COMMANDS[name]) {
+  console.error(`unknown command "${name}"\n\n${USAGE}`);
+  process.exit(2);
+}
+
+const command = await import(`./cli/${name}.js`);
 let args;
 try {
-  args = parseArgs({
-    allowPositionals: true,
-    options: {
-      platform: { type: 'string' },
-      port: { type: 'string', default: '4382' },
-      serial: { type: 'string', default: 'emulator-5554' },
-      udid: { type: 'string' },
-      verbose: { type: 'boolean', short: 'v', default: false },
-      help: { type: 'boolean', short: 'h', default: false },
-    },
-  });
+  args = parseArgs({ args: rest, allowPositionals: true, options: { ...command.options, help: { type: 'boolean', short: 'h', default: false } } });
 } catch (err) {
-  console.error(`${err.message}\n\n${USAGE}`);
+  console.error(`${err.message}\n\n${command.usage}`);
   process.exit(2);
 }
-const { positionals, values } = args;
-if (values.help || positionals[0] !== 'serve' || !['android', 'ios'].includes(values.platform)) {
-  console.error(USAGE);
-  process.exit(values.help ? 0 : 2);
+if (args.values.help) {
+  console.log(command.usage);
+  process.exit(0);
 }
-
-const log = (msg) => console.error(`[talkover] ${msg}`);
-const port = Number(values.port);
-
-let backend;
 try {
-  backend = values.platform === 'android'
-    ? new AndroidBackend({ serial: values.serial, log })
-    : new IOSBackend({ udid: values.udid, port, log });
+  await command.run(args);
 } catch (err) {
-  console.error(err.message);
-  process.exit(2);
+  console.error(`talkover ${name}: ${err.message}`);
+  process.exitCode = 1;
 }
-
-const server = await createServer({ backend, port, log: values.verbose ? log : () => {} }).catch((err) => {
-  console.error(`cannot listen on port ${port}: ${err.message}`);
-  process.exit(1);
-});
-log(`AT Driver server for ${values.platform} on ws://127.0.0.1:${port}/session`);
-
-// Ctrl-C or kill: turn the screen reader off before exiting.
-for (const signal of ['SIGINT', 'SIGTERM']) {
-  process.once(signal, async () => {
-    log('stopping');
-    server.close();
-    await backend.stop().catch(() => {});
-    process.exit(0);
-  });
-}
+process.exit(); // don't wait for a connection that an error left open

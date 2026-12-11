@@ -62,6 +62,7 @@ export class AndroidBackend extends Backend {
       'talkover:platformVersion': await this.adbShell('getprop', 'ro.build.version.release'),
       'talkover:browser': `Chrome ${chrome}`,
       'talkover:device': this.serial,
+      'talkover:deviceId': this.serial,
     };
   }
 

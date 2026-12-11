@@ -22,47 +22,6 @@ flowchart LR
     vo -- "speech" --> server
 ```
 
-## The code
-
-The server doesn't know anything about phones. It speaks AT Driver and hands the real work to a **backend**: one for Android, one for iOS.
-
-```mermaid
-flowchart TB
-    cli["cli.js<br/>reads flags, picks a backend"]
-    server["server.js<br/>WebSocket + one session"]
-    commands["commands.js<br/>what each command does"]
-    intents["intents.js<br/>next → swipe right ..."]
-    backend["backend.js<br/>the contract every backend follows"]
-
-    subgraph android ["🤖 src/android"]
-      ab["backend.js"]
-      con["emulator-console.js<br/>fake finger touches"]
-      log["talkback-log.js<br/>reads speech from logcat"]
-    end
-
-    subgraph ios ["🍎 src/ios"]
-      ib["backend.js"]
-      bridge["bridge.js<br/>command queue over HTTP"]
-      swift["ios/TalkoverUITests<br/>runs inside the simulator"]
-    end
-
-    cli --> server --> commands --> intents
-    commands --> backend
-    ab -. implements .-> backend
-    ib -. implements .-> backend
-    ab --> con & log
-    ib --> bridge <--> swift
-```
-
-| File | Job |
-|---|---|
-| `src/server.js` | Accepts connections, checks messages, runs one session at a time, and forwards speech as events |
-| `src/commands.js` | Settings, intents and navigate, checked and handed to the backend |
-| `src/intents.js` | Turns intents into gestures (`talkover:next` → `swipeRight`) |
-| `src/backend.js` | The base class: `capabilities`, `start`, `stop`, `navigate`, `gesture`, and the `output` event |
-| `src/client.js` | A small AT Driver client for scripts and tests |
-| `src/errors.js` | AT Driver error codes |
-
 ## 🤖 Android: fake fingers, real TalkBack
 
 Two tricks make this work:
@@ -120,6 +79,9 @@ Things we learned 🧠
 - If VoiceOver is on while Safari opens a page, focus gets stuck on the address bar. So `open` loads the page first and turns VoiceOver on afterwards.
 - The API can only **move and read**. A double-tap sent by the test goes around VoiceOver (the checkbox doesn't toggle), so `activate` isn't offered on iOS.
 - If the runner dies, every waiting command fails right away instead of hanging.
+- A test runner started right after the simulator boots dies. So `start()` boots the simulator if needed and waits 30 s.
+- Now and then VoiceOver refuses the first move on a new page. The server tries once more.
+- Each phrase comes back cut to 64 characters. Cut phrases are flagged (`talkover:truncated`).
 
 ## 🚧 Limits
 
@@ -128,43 +90,4 @@ Things we learned 🧠
 - Settings such as speech rate aren't exposed yet.
 - It has been tested with TalkBack 17 on an Android 17 emulator, and VoiceOver on iOS 27.2.
 
-## ➕ Adding another screen reader
-
-Write a class that extends `Backend` (`src/backend.js`):
-
-```js
-import { Backend } from '../backend.js';
-import { Gesture } from '../intents.js';
-
-export class MyBackend extends Backend {
-  supportedGestures = new Set([Gesture.swipeRight, Gesture.swipeLeft]);
-  async capabilities() { return { atName: 'MyReader', atVersion: '1.0', platformName: 'android' }; }
-  async start() { /* turn it on, start listening */ }
-  async stop() { /* turn it off, clean up */ }
-  async navigate(url) { /* open the page, wait until ready */ }
-  async gesture(name, { x, y, settleMs }) { /* do it, then this.speak('what it said') */ }
-}
-```
-
-Then add it to `src/cli.js`. The server, protocol and client stay the same.
-
-## 🧪 Tests
-
-```bash
-npm test
-```
-
-| Test | What it checks |
-|---|---|
-| `test/server.test.js` | Protocol rules and errors, one session at a time, and cleanup when a start fails or a client disconnects |
-| `test/android.test.js` | Log parsing, hint order, and the emulator console (against a fake console) |
-| `test/ios-bridge.test.js` | The command queue, results, errors and timeouts (against a fake runner) |
-
-The tests need no phone. To try the real thing, see the [quick start](../README.md#quick-start). To make the demo GIFs:
-
-```bash
-node scripts/record-demo.mjs android http://10.0.2.2:8771/checkbox.html 8 /tmp/demo
-swift scripts/make-gif.swift /tmp/demo docs/images/talkback-demo.gif 220 0 0.03
-node scripts/record-demo.mjs ios http://127.0.0.1:8771/checkbox.html 7 /tmp/demo-ios <simulator-udid>
-swift scripts/make-gif.swift /tmp/demo-ios docs/images/voiceover-demo.gif 220 0 0.03
-```
+➡️ Next: the [code map](code-map.md) shows what lives where.
