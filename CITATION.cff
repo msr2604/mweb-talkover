@@ -11,9 +11,19 @@ authors:
     family-names: Raut
     affiliation: Independent Researcher
     orcid: "https://orcid.org/0009-0009-4209-4029"
-version: 0.1.0
-doi: 10.5281/zenodo.24913695
-date-released: "2026-12-06"
+version: 0.2.1
+doi: 10.5281/zenodo.25097864
+date-released: "2026-12-11"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25097864
+    description: All versions (always points to the latest)
+  - type: doi
+    value: 10.5281/zenodo.25097865
+    description: Version 0.2.1
+  - type: doi
+    value: 10.5281/zenodo.24913695
+    description: Version 0.1.0
 license: MIT
 repository-code: "https://github.com/msr2604/mweb-talkover"
 keywords:

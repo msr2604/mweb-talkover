@@ -1,6 +1,6 @@
 # 📱🔊 mweb-talkover
 
-[![CI](https://github.com/msr2604/mweb-talkover/actions/workflows/ci.yml/badge.svg)](https://github.com/msr2604/mweb-talkover/actions/workflows/ci.yml) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24913695.svg)](https://doi.org/10.5281/zenodo.24913695)
+[![CI](https://github.com/msr2604/mweb-talkover/actions/workflows/ci.yml/badge.svg)](https://github.com/msr2604/mweb-talkover/actions/workflows/ci.yml) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25097864.svg)](https://doi.org/10.5281/zenodo.25097864)
 
 **Ever wondered what your website actually *sounds like* with a screen reader?** 🤔
 
