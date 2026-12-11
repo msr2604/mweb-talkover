@@ -26,5 +26,5 @@ try {
   console.error(err.message);
   process.exitCode = 1;
 } finally {
-  at.close();
+  await at.close();
 }

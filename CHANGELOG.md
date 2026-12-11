@@ -1,5 +1,10 @@
 # 📝 Changelog
 
+## 0.2.1
+
+- A new session right after another one could be refused, or start while the screen reader was still turning off. Sessions now wait for the last one to stop.
+- `client.close()` resolves once the connection is closed, so `await at.close()` is safe before connecting again
+
 ## 0.2.0
 
 **New commands.** One command now does the whole job; no second terminal needed.

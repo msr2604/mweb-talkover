@@ -39,12 +39,12 @@ export async function repeatWalks({ urls, outDir, repeats = 3, warmup, walk = {}
         log(`${name} run ${run}: ERROR ${err.message}`);
         await write(file, { page: name, run, url, started, caps, error: err.message });
         done.push({ file, error: err.message });
-        try { at?.close(); } catch {}
+        await at?.close().catch(() => {});
         at = null; // a fresh session for the next page
       }
     }
   }
-  at?.close();
+  await at?.close();
   return done;
 }
 

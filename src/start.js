@@ -29,11 +29,7 @@ export async function startServer({ platform, serial, udid, port = DEFAULT_PORT,
   });
   return {
     endpoint: `ws://127.0.0.1:${server.address().port}/session`,
-    stop: async () => {
-      // The screen reader goes off first: on iOS that message travels through this server.
-      await backend.stop().catch(() => {});
-      server.shutdown();
-    },
+    stop: () => server.shutdown(),
   };
 }
 

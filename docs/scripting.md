@@ -16,7 +16,7 @@ const url = `http://${hostFor(platform)}:${pages.port}/checkbox.html`;
 const { steps, ended } = await walkPage(at, url, { end: /Demo end/ });
 for (const step of steps) console.log(step.action, stepText(step));
 
-at.close();
+await at.close();
 await server.stop();                                   // turns the screen reader off
 pages.close();
 ```

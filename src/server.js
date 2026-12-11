@@ -15,7 +15,7 @@ import { sessionCommands } from './commands.js';
  * @param {number} [o.port=4382]   0 picks a free port
  * @param {string} [o.host='127.0.0.1']
  * @param {(msg: string) => void} [o.log]
- * @returns {Promise<http.Server & { shutdown: () => void }>}
+ * @returns {Promise<http.Server & { shutdown: () => Promise<void> }>}
  */
 export function createServer({ backend, port = 4382, host = '127.0.0.1', log = () => {} }) {
   const commands = sessionCommands(backend);
@@ -23,6 +23,8 @@ export function createServer({ backend, port = 4382, host = '127.0.0.1', log = (
 
   // The one session: { id, ws, ready, closed }. `ready` becomes true once the screen reader is on.
   let session = null;
+  // The last backend.stop(): a new session waits for it, so the screen reader is never started while it stops.
+  let stopping = Promise.resolve();
 
   const httpServer = http.createServer((req, res) => {
     // Backends may serve their own HTTP routes (the iOS runner talks to /bridge/*).
@@ -79,25 +81,28 @@ export function createServer({ backend, port = 4382, host = '127.0.0.1', log = (
   }
 
   async function startSession(ws, params) {
+    // The previous client may have closed its socket a moment ago; its 'close' event can still be on its way.
+    if (session?.ready && session.ws.readyState !== session.ws.OPEN) endSession();
     if (session) throw new ATDriverError(ErrorCode.sessionNotCreated, 'a session is already active (one screen reader per device)');
     const current = (session = { id: randomUUID(), ws, ready: false, closed: false });
     try {
       const caps = await backend.capabilities();
       checkCapabilities(params.capabilities?.alwaysMatch ?? {}, caps);
+      await stopping;
       await backend.start();
       if (current.closed) throw new ATDriverError(ErrorCode.sessionNotCreated, 'client disconnected while starting');
       current.ready = true;
       return { sessionId: current.id, capabilities: caps };
     } catch (err) {
-      session = null;
-      await backend.stop().catch((e) => log(`stop after failed start: ${e.message}`));
+      await endSession();
       throw err instanceof ATDriverError ? err : new ATDriverError(ErrorCode.sessionNotCreated, err.message);
     }
   }
 
-  async function endSession() {
+  function endSession() {
     session = null;
-    try { await backend.stop(); } catch (e) { log(`stop failed: ${e.message}`); }
+    stopping = stopping.then(() => backend.stop()).catch((e) => log(`stop failed: ${e.message}`));
+    return stopping;
   }
 
   function send(ws, obj) {
@@ -107,8 +112,12 @@ export function createServer({ backend, port = 4382, host = '127.0.0.1', log = (
   }
   function sendError(ws, id, error, message) { send(ws, { id, error, message }); }
 
-  /** Stop for good: drop every client (WebSocket and HTTP) and stop listening. `close()` alone waits for them. */
-  httpServer.shutdown = () => {
+  /**
+   * Stop for good: turn the screen reader off, drop every client (WebSocket and HTTP) and stop listening.
+   * `close()` alone would wait for the clients. The screen reader goes off first: on iOS that travels through this server.
+   */
+  httpServer.shutdown = async () => {
+    await endSession();
     for (const ws of wss.clients) ws.terminate();
     httpServer.closeAllConnections();
     httpServer.close();

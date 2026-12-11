@@ -1,6 +1,6 @@
 {
   "name": "mweb-talkover",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "W3C AT Driver server for phone screen readers (TalkBack, VoiceOver) on mobile web pages",
   "keywords": [
     "accessibility",

@@ -155,7 +155,25 @@ test('server.shutdown() drops connected clients so the process can exit', async 
   const at = await ATDriverClient.connect(url);
   await at.newSession();
   const closed = new Promise((resolve) => { at.ws.addEventListener('close', resolve); });
-  server.shutdown();
+  await server.shutdown();
   await closed;
   await assert.rejects(ATDriverClient.connect(url));
+});
+
+test('a new session right after the last one closes waits for the screen reader to stop', async (t) => {
+  const events = [];
+  const backend = new ScriptedBackend({});
+  backend.start = async () => { events.push('start'); };
+  backend.stop = async () => { events.push('stop…'); await new Promise((r) => setTimeout(r, 100)); events.push('stopped'); };
+  const server = await createServer({ backend, port: 0 });
+  t.after(() => server.shutdown());
+  const url = `ws://127.0.0.1:${server.address().port}/session`;
+
+  const first = await ATDriverClient.connect(url);
+  await first.newSession();
+  await first.close();
+  const second = await ATDriverClient.connect(url);
+  await second.newSession();
+  await second.close();
+  assert.deepEqual(events.slice(0, 4), ['start', 'stop…', 'stopped', 'start']);
 });

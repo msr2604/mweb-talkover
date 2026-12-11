@@ -89,6 +89,6 @@ export async function recordWalk({ platform, url, out, title, serial, udid, walk
     await fs.writeFile(`${out}.captions.json`, JSON.stringify({ title, url: result.url, ended: result.ended, captions }, null, 2));
     return { video: `${out}.raw.mp4`, captions: `${out}.captions.json`, ended: result.ended };
   } finally {
-    at.close();
+    await at.close();
   }
 }

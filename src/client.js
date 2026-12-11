@@ -51,7 +51,14 @@ export class ATDriverClient extends EventEmitter {
   gesture(gesture, options) { return this.intent('talkover:gesture', { gesture, ...options }); }
   intent(name, options = {}) { return this.call('interaction.userIntent', { name, ...options }); }
 
-  close() { this.ws.close(); }
+  /** Close the connection; the server then ends the session. Resolves once the socket is closed. */
+  close() {
+    if (this.ws.readyState === WebSocket.CLOSED) return Promise.resolve();
+    return new Promise((resolve) => {
+      this.ws.addEventListener('close', () => resolve(), { once: true });
+      this.ws.close();
+    });
+  }
 
   #onMessage(msg) {
     if (msg.method === 'interaction.capturedOutput') {

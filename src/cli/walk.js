@@ -32,7 +32,7 @@ export async function run({ values, positionals }) {
     });
     console.log(`# ended: ${result.ended}`);
     if (values.json) await fs.writeFile(values.json, JSON.stringify({ caps, ...result }, null, 2));
-    at.close();
+    await at.close();
   } finally {
     await session.close();
   }
