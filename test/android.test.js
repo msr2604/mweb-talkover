@@ -7,6 +7,7 @@ import fs from 'node:fs/promises';
 import { parseSpeech, SpeechParser } from '../src/android/talkback-log.js';
 import { EmulatorConsole } from '../src/android/emulator-console.js';
 import { focusIsOnPage } from '../src/android/backend.js';
+import { tabsToClose } from '../src/android/chrome-tabs.js';
 
 const TEXT = (t) => `12-06 18:26:37.160  1124  1124 D talkback: Actors: act() eventId=x part=Part= speech= action=SPEAK  text="${t}"  options= queueMode=QUEUE`;
 const HINT = (h) => `12-06 18:26:37.160  1124  1124 D talkback: Actors: act() eventId=x part=Part= speech= action=SPEAK  hint= ${h}  hintSpeakOptions= queueMode=QUEUE`;
@@ -62,4 +63,16 @@ test('focusIsOnPage checks where TalkBack focus landed after opening a page', ()
   assert.equal(focusIsOnPage(['Browse mode on', '0 percent. Progress bar', 'Checkbox demo. Webview', 'Chrome: Checkbox demo']), true);
   assert.equal(focusIsOnPage(['0 percent. Progress bar', 'Chrome', 'Browse mode on', 'Checkbox demo. Webview', 'Open the home page. Button', 'Chrome: Checkbox demo']), false, 'focus moved on to the toolbar');
   assert.equal(focusIsOnPage([]), false);
+});
+
+test('tabsToClose keeps the page just opened and closes the rest', () => {
+  const tab = (id, url, type = 'page') => ({ id, url, type });
+  const open = [tab('1', 'http://10.0.2.2:5000/a.html?talkover=1'), tab('4', 'https://example.com/'), tab('3', 'http://10.0.2.2:5000/a.html?talkover=2')];
+  assert.deepEqual(tabsToClose(open, 'http://10.0.2.2:5000/a.html?talkover=2'), ['1', '4']);
+  // no tab shows the url (the page redirected): keep the newest
+  assert.deepEqual(tabsToClose(open, 'https://example.com/old'), ['1', '3']);
+  // only pages count; ids Chrome didn't number: close nothing rather than guess
+  assert.deepEqual(tabsToClose([tab('1', 'https://a.test/'), tab('9', 'x', 'service_worker')], 'https://a.test'), []);
+  assert.deepEqual(tabsToClose([tab('A1', 'https://a.test/'), tab('B2', 'https://b.test/')], 'https://c.test/'), []);
+  assert.deepEqual(tabsToClose([], 'https://a.test/'), []);
 });

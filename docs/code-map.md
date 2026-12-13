@@ -40,7 +40,7 @@ The rules:
 | `src/commands.js` | Settings, intents and navigate, checked and handed to the backend |
 | `src/intents.js` | Turns intents into gestures (`talkover:next` → `swipeRight`) |
 | `src/backend.js` | The base class: `capabilities`, `start`, `stop`, `navigate`, `gesture`, and the `output` event |
-| `src/android/` | `backend.js`, `emulator-console.js` (fake finger touches), `talkback-log.js` (speech from logcat) |
+| `src/android/` | `backend.js`, `emulator-console.js` (fake finger touches), `talkback-log.js` (speech from logcat), `chrome-tabs.js` (closes old tabs) |
 | `src/ios/` | `backend.js`, `bridge.js` (command queue over HTTP), `simulator.js` (boot and find simulators) |
 | `ios/TalkoverUITests` | The Swift test that runs inside the simulator and drives VoiceOver |
 

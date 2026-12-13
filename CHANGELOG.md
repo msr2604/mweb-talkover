@@ -1,5 +1,9 @@
 # 📝 Changelog
 
+## Unreleased
+
+- Android: after a page opens, the other Chrome tabs are closed, so tabs no longer pile up over many walks
+
 ## 0.2.2
 
 - `talkover build-ios` builds the VoiceOver helper app from any project (`npx talkover build-ios --udid <udid>`). Before, the build command only worked inside this repo.

@@ -8,6 +8,7 @@ import { Backend } from '../backend.js';
 import { ATDriverError, ErrorCode } from '../errors.js';
 import { Gesture } from '../intents.js';
 import { run, sleep } from '../util.js';
+import { closeOtherTabs } from './chrome-tabs.js';
 import { EmulatorConsole } from './emulator-console.js';
 import { SpeechParser, followLogcat } from './talkback-log.js';
 
@@ -113,6 +114,9 @@ export class AndroidBackend extends Backend {
     const ready = this.#waitForSpeech((data) => data.startsWith('Chrome'), PAGE_LOAD_TIMEOUT_MS);
     await this.adbShell('am', 'start', '-a', 'android.intent.action.VIEW', '-d', `'${url.replaceAll("'", '%27')}'`, CHROME_PACKAGE);
     if (!(await ready)) this.log('TalkBack did not announce the Chrome window; continuing anyway');
+    // Each page opens in a new tab; close the others so tabs don't pile up walk after walk.
+    await closeOtherTabs({ adb: this.adb, serial: this.serial, keepUrl: url })
+      .catch((e) => this.log(`could not close old Chrome tabs: ${e.message}`));
     await sleep(PAGE_SETTLE_MS);
     this.parser.flush();
     this.off('output', record);
