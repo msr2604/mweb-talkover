@@ -1,5 +1,10 @@
 # 📝 Changelog
 
+## 0.2.2
+
+- `talkover build-ios` builds the VoiceOver helper app from any project (`npx talkover build-ios --udid <udid>`). Before, the build command only worked inside this repo.
+- Setup guide: how to create the emulator, and Chrome's current welcome screens
+
 ## 0.2.1
 
 - A new session right after another one could be refused, or start while the screen reader was still turning off. Sessions now wait for the last one to stop.

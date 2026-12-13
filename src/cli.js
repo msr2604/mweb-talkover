@@ -10,10 +10,11 @@ const COMMANDS = {
   caption: 'caption a recording again',
   gif: 'make a GIF from a recorded video',
   serve: 'run the AT Driver server for your own client',
+  'build-ios': 'build the VoiceOver helper app (once per Xcode version)',
 };
 const USAGE = `usage: talkover <command> [options]
 
-${Object.entries(COMMANDS).map(([name, what]) => `  ${name.padEnd(8)} ${what}`).join('\n')}
+${Object.entries(COMMANDS).map(([name, what]) => `  ${name.padEnd(10)} ${what}`).join('\n')}
 
 "talkover <command> --help" shows the options of a command.`;
 

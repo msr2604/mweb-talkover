@@ -58,7 +58,7 @@ export class IOSBackend extends Backend {
 
   async start() {
     if (!fs.existsSync(path.join(this.derivedData, 'Build', 'Products'))) {
-      throw new ATDriverError(ErrorCode.sessionNotCreated, `iOS runner is not built yet; run: npm run build:ios -- ${this.udid}`);
+      throw new ATDriverError(ErrorCode.sessionNotCreated, `iOS runner is not built yet; run: npx talkover build-ios --udid ${this.udid}`);
     }
     await ensureBooted(this.udid, { log: this.log });
     // A Safari left over from an earlier session never loads accessibility for a new test runner

@@ -78,3 +78,11 @@ The report has one section per screen reader (one per subfolder), with:
 ```
 
 A page where all runs agree is a result you can quote. A page where they don't needs a closer look first.
+
+## 🍎 `talkover build-ios`
+
+```bash
+npx talkover build-ios --udid <simulator-udid>
+```
+
+Builds the small helper app that drives VoiceOver. Run it once, and again after updating Xcode or reinstalling mweb-talkover. See [setup](setup.md#-ios).
