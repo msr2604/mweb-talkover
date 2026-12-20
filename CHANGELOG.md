@@ -1,5 +1,9 @@
 # 📝 Changelog
 
+## Unreleased
+
+- Android: test on another Chromium-based browser with `TALKOVER_BROWSER_PACKAGE` (for example a Chromium build). Reports name the browser.
+
 ## 0.3.0 (2026-12-19)
 
 **A broken run no longer looks like a good one.**

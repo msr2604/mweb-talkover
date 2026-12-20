@@ -16,6 +16,8 @@ import { TalkBackLog, followLogcat } from './talkback-log.js';
 const TALKBACK_PACKAGE = 'com.google.android.marvin.talkback';
 const TALKBACK_SERVICE = `${TALKBACK_PACKAGE}/${TALKBACK_PACKAGE}.TalkBackService`;
 const CHROME_PACKAGE = 'com.android.chrome';
+// Another Chromium-based browser can be used instead, e.g. a Chromium build: TALKOVER_BROWSER_PACKAGE=org.chromium.chrome
+const browserName = (pkg) => (pkg === CHROME_PACKAGE ? 'Chrome' : pkg.startsWith('org.chromium.') ? 'Chromium' : pkg);
 
 // Gesture shape. Swipes faster than ~300 ms are dropped, so: 8 steps x 40 ms.
 const SWIPE_STEPS = 8;
@@ -67,8 +69,9 @@ export class AndroidBackend extends Backend {
   #cancelled = false;
   #broken = null;   // why speech can no longer be trusted
 
-  constructor({ serial = 'emulator-5554', log = () => {}, timing = {}, tokenFile } = {}) {
+  constructor({ serial = 'emulator-5554', log = () => {}, timing = {}, tokenFile, browserPackage = process.env.TALKOVER_BROWSER_PACKAGE || CHROME_PACKAGE } = {}) {
     super();
+    this.browserPackage = browserPackage;
     this.time = { ...TIMING, ...timing };
     if (!/^emulator-\d+$/.test(serial)) throw new Error(`--serial must be an emulator like emulator-5554 (got ${serial}); real phones are not supported yet`);
     this.serial = serial;
@@ -86,13 +89,13 @@ export class AndroidBackend extends Backend {
     const talkback = await this.adbShell('dumpsys', 'package', TALKBACK_PACKAGE).catch(() => '');
     const atVersion = talkback.match(/versionName=(\S+)/)?.[1];
     if (!atVersion) throw new ATDriverError(ErrorCode.sessionNotCreated, `TalkBack not found on ${this.serial} (is the emulator running a Google Play image?)`);
-    const chrome = (await this.adbShell('dumpsys', 'package', CHROME_PACKAGE)).match(/versionName=(\S+)/)?.[1] ?? 'unknown';
+    const chrome = (await this.adbShell('dumpsys', 'package', this.browserPackage)).match(/versionName=(\S+)/)?.[1] ?? 'unknown';
     return {
       atName: 'TalkBack',
       atVersion,
       platformName: 'android',
       'talkover:platformVersion': await this.adbShell('getprop', 'ro.build.version.release'),
-      'talkover:browser': `Chrome ${chrome}`,
+      'talkover:browser': `${browserName(this.browserPackage)} ${chrome}`,
       'talkover:device': this.serial,
       'talkover:deviceId': this.serial,
     };
@@ -163,15 +166,15 @@ export class AndroidBackend extends Backend {
   // Opens `url` in a freshly started Chrome and waits until it is loaded and TalkBack is quiet.
   async #openInFreshChrome(url) {
     // A fresh Chrome puts TalkBack's focus on the page; a running one may leave it on the toolbar.
-    await this.adbShell('am', 'force-stop', CHROME_PACKAGE);
+    await this.adbShell('am', 'force-stop', this.browserPackage);
     this.#check();
     this.reader.focus = null;
     // TalkBack announces the new window as "Chrome: <page title>".
     let announced = false;
-    const listener = ({ data }) => { announced ||= data.startsWith('Chrome'); };
+    const listener = ({ data }) => { announced ||= /^Chrom(e|ium)\b/.test(data); };
     this.on('output', listener);
     try {
-      await this.adbShell('am', 'start', '-a', 'android.intent.action.VIEW', '-d', `'${url.replaceAll("'", '%27')}'`, CHROME_PACKAGE);
+      await this.adbShell('am', 'start', '-a', 'android.intent.action.VIEW', '-d', `'${url.replaceAll("'", '%27')}'`, this.browserPackage);
       if (!(await this.#until(() => announced, this.time.announce))) this.log('TalkBack did not announce the Chrome window; continuing anyway');
     } finally {
       this.off('output', listener);
