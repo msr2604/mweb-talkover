@@ -7,7 +7,7 @@ import { createServer } from '../src/server.js';
 import { Backend } from '../src/backend.js';
 import { Gesture } from '../src/intents.js';
 import { ATDriverClient } from '../src/client.js';
-import { walkPage, stepText, repeatWalks, pageName, readRuns, buildReport, servePages } from '../src/tools/index.js';
+import { walkPage, stepText, repeatWalks, pageName, pageNames, transcript, readRuns, buildReport, servePages } from '../src/tools/index.js';
 import { endMarker } from '../src/cli/session.js';
 
 // A screen reader that reads a fixed list of lines, one per "next", then repeats the last one.
@@ -58,13 +58,18 @@ test('walkPage stops at the end marker and keeps what was said', async (t) => {
 
 test('walkPage notices the end of the page, a stuck focus and the step limit', async (t) => {
   const { connect } = await setup(t, {
-    '/end.html': ['One', 'No next focusable item'],
+    '/end.html': ['One', { text: 'Nichts mehr da', edge: true }],
+    '/repeats.html': ['Buy. Button', 'Buy. Button', 'Buy. Button', 'Buy. Button', 'Terms', { text: 'The end', edge: true }],
     '/stuck.html': ['One', 'Two'],
     '/long.html': ['1', '2', '3', '4', '5', '6'],
   });
   const at = await connect();
   await at.newSession();
   assert.equal((await walkPage(at, 'http://host/end.html')).ended, 'end-of-page');
+
+  const repeats = await walkPage(at, 'http://host/repeats.html');
+  assert.equal(repeats.ended, 'end-of-page', 'four buttons with the same name are not a stuck focus');
+  assert.equal(stepText(repeats.steps.at(-2)), 'Terms');
 
   const stuck = await walkPage(at, 'http://host/stuck.html', { stuckAfter: 3 });
   assert.equal(stuck.ended, 'stuck');
@@ -92,7 +97,8 @@ test('repeatWalks saves every walk and carries on after an error; the report com
   });
   assert.equal(done.length, 6);
   assert.equal(done.filter((d) => d.error).length, 2);
-  assert.match(lines[1], /^missing run 1: ERROR /);
+  assert.match(lines[1], /^missing run 1: trying once more after: /);
+  assert.match(lines[2], /^missing run 1: ERROR /);
   assert.deepEqual((await fs.readdir(outDir)).sort(), [
     'a.run1.json', 'a.run2.json', 'missing.run1.json', 'missing.run2.json', 'sub__b.run1.json', 'sub__b.run2.json',
   ]);
@@ -110,6 +116,7 @@ test('repeatWalks saves every walk and carries on after an error; the report com
   assert.deepEqual(Object.values(repeatable), ['1/3']);
   assert.match(markdown, /^# Demo/);
   assert.match(markdown, /## FakeReader 1 · Browser 1 · android 1/);
+  assert.equal(buildReport(groups).ok, false);
   assert.match(markdown, /\| a \| 1\/2 \| 2 \| end-marker \|/);
   assert.match(markdown, /\| sub\/b \| 2\/2 \| 2 \| end-marker \|/);
   assert.match(markdown, /\| missing \| 0\/2 \| - \| - ⚠️ run 1: .*no page/);
@@ -176,4 +183,93 @@ test('a new session right after the last one closes waits for the screen reader 
   await second.newSession();
   await second.close();
   assert.deepEqual(events.slice(0, 4), ['start', 'stop…', 'stopped', 'start']);
+});
+
+test('hints do not hide a stuck focus: they come and go while the item stays the same', async (t) => {
+  const hinted = ['Menu', { text: 'Double-tap', hint: true }];
+  const { connect } = await setup(t, { '/a.html': [hinted, ['Menu'], hinted, ['Menu'], hinted, 'Reached'] });
+  const at = await connect();
+  await at.newSession();
+  assert.equal((await walkPage(at, 'http://host/a.html', { stuckAfter: 5, maxSteps: 5 })).ended, 'stuck');
+});
+
+test('a walk where nothing was heard is an error', async () => {
+  const deaf = { on() {}, off() {}, navigate: async () => {}, next: async () => {} };
+  await assert.rejects(walkPage(deaf, 'http://host/'), /nothing was heard/);
+});
+
+// One saved walk, as repeatWalks writes it.
+const savedWalk = (o = {}) => ({
+  page: 'a', run: 1, ended: 'end-marker', caps: { atName: 'TalkBack', atVersion: '17', platformName: 'android' },
+  steps: [{ action: 'open', said: [{ data: 'Title' }] }, { action: 'next', said: [{ data: 'Apple' }] }], ...o,
+});
+const reportOf = (...runs) => buildReport([{ name: 'x', runs: runs.map((r, i) => savedWalk({ run: i + 1, ...r })) }]);
+
+test('the report only counts pages that were really read to the end', () => {
+  assert.deepEqual([reportOf({}, {}).ok, reportOf({}, {}).repeatable.x], [true, '1/1']);
+  assert.equal(reportOf({}).ok, false, 'one run has nothing to agree with');
+  for (const [bad, why] of [
+    [{ ended: 'stuck' }, /run 1: stopped early \(stuck\)/],
+    [{ ended: 'max-steps' }, /stopped early \(max-steps\)/],
+    [{ steps: [{ action: 'open', said: [] }, { action: 'next', said: [] }] }, /run 2: nothing was heard/],
+  ]) {
+    const { ok, repeatable, markdown } = reportOf(bad, bad);
+    assert.deepEqual([ok, repeatable.x], [false, '0/1']);
+    assert.match(markdown, why);
+  }
+  const mixed = reportOf({}, { caps: { atName: 'TalkBack', atVersion: '16', platformName: 'android' } });
+  assert.equal(mixed.ok, false);
+  assert.match(mixed.markdown, /different versions/);
+  assert.equal(buildReport([{ name: 'x', runs: [] }]).ok, false);
+});
+
+test('a broken walk is tried once more, and the result says so', async (t) => {
+  const { backend, connect } = await setup(t, { '/a.html': ['Apple', 'Demo end'] });
+  const outDir = await fs.mkdtemp(path.join(os.tmpdir(), 'talkover-'));
+  t.after(() => fs.rm(outDir, { recursive: true }));
+  const { gesture } = backend;
+  let broken = false;
+  backend.gesture = function once(...args) { if (broken) return gesture.apply(this, args); broken = true; throw new Error('swipe lost'); };
+  await repeatWalks({ urls: ['http://host/a.html'], outDir, repeats: 2, connect, walk: { end: /Demo end/ }, log: () => {} });
+  const groups = await readRuns(outDir);
+  assert.match(groups[0].runs[0].firstError, /swipe lost/);
+  assert.equal(groups[0].runs[1].firstError, undefined);
+  const { ok, markdown } = buildReport(groups);
+  assert.equal(ok, true);
+  assert.match(markdown, /2\/2 \| 2 \| end-marker \(1 needed a second try\)/);
+});
+
+test('the first item is in the transcript on both phones', () => {
+  assert.deepEqual(transcript(savedWalk()), ['Apple'], 'TalkBack: the first swipe reads it');
+  assert.deepEqual(transcript(savedWalk({ caps: { platformName: 'ios' } })), ['Title', 'Apple'], 'VoiceOver: it is read when the page opens');
+});
+
+test('pageNames keeps the results of similar pages apart', () => {
+  assert.deepEqual(pageNames(['http://h/a.html?talk=1', 'http://h/b.html']), ['a', 'b']);
+  assert.deepEqual(pageNames(['http://h/a.html?state=open', 'http://h/a.html?state=closed']), ['a--state=open', 'a--state=closed']);
+  assert.equal(new Set(pageNames(['http://h/a', 'http://g/a'])).size, 2);
+  assert.throws(() => pageNames(['http://h/a', 'http://h/a']), /twice/);
+});
+
+test('command line: wrong numbers, missing pages and long reports through a pipe', async (t) => {
+  const { execFile } = await import('node:child_process');
+  const cli = new URL('../src/cli.js', import.meta.url).pathname;
+  const talkover = (...args) => new Promise((resolve) => {
+    execFile(process.execPath, [cli, ...args], { maxBuffer: 1 << 26 }, (err, stdout, stderr) => resolve({ status: err?.code ?? 0, stdout, stderr }));
+  });
+  assert.match((await talkover('walk', 'a.html', '--platform', 'android', '--max-steps', 'ten')).stderr, /--max-steps must be a whole number/);
+
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'talkover-'));
+  t.after(() => fs.rm(dir, { recursive: true }));
+  const missing = await talkover('walk', 'nope.html', '--platform', 'android', '--serial', 'emulator-1', '--port', '0', '--serve', dir);
+  assert.notEqual(missing.status, 0);
+
+  const steps = Array.from({ length: 5000 }, (_, i) => ({ action: 'next', said: [{ data: `A fairly long line of speech, number ${i}` }] }));
+  for (const run of [1, 2]) await fs.writeFile(path.join(dir, `a.run${run}.json`), JSON.stringify(savedWalk({ run, steps })));
+  const good = await talkover('report', dir, '--strict');
+  assert.equal(good.status, 0);
+  assert.match(good.stdout, /number 4999\n/);
+  await fs.writeFile(path.join(dir, 'a.run3.json'), JSON.stringify(savedWalk({ run: 3, ended: 'stuck', steps })));
+  assert.equal((await talkover('report', dir)).status, 0);
+  assert.equal((await talkover('report', dir, '--strict')).status, 1);
 });

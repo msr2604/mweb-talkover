@@ -25,13 +25,13 @@ pages.close();
 
 | Function | What it does |
 |---|---|
-| `startServer({ platform, serial?, udid?, port? })` | Starts the AT Driver server. Returns `{ endpoint, stop }`. |
+| `startServer({ platform, serial?, udid?, port?, allowedOrigins? })` | Starts the AT Driver server. Returns `{ endpoint, stop }`. |
 | `hostFor(platform)` | The address the phone uses for your computer (`10.0.2.2` on Android, `127.0.0.1` on iOS). |
 | `servePages(folder)` | Serves a folder without caching. Returns `{ port, close }`. |
-| `walkPage(at, url, { end, maxSteps, stuckAfter, onStep })` | Walks one page. Returns `{ url, steps, ended }`. |
+| `walkPage(at, url, { end, maxSteps, stuckAfter, onStep })` | Walks one page. Returns `{ url, steps, ended }`. The whole page was read only if `COMPLETE.has(ended)`. |
 | `stepText(step)` | One step as a line of text. |
 | `repeatWalks({ urls, outDir, repeats, walk })` | Walks pages several times and saves each walk as JSON. |
-| `readRuns(folder)` + `buildReport(groups, { title })` | Turns saved walks into Markdown. |
+| `readRuns(folder)` + `buildReport(groups, { title })` | Turns saved walks into Markdown. `ok` is true if every page was read to its end with all runs the same. |
 | `recordWalk({ url, out, title })` | Records the screen during a walk. |
 | `captionVideo({ video, captions, out, gif })` | Burns in the captions and makes the GIF (macOS). |
 

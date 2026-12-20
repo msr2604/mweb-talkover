@@ -9,6 +9,7 @@ import { walkPage, stepText } from './walk.js';
 
 const LEAD_IN_MS = 1200;   // show the page before the first move
 const LEAD_OUT_MS = 1500;  // and after the last one
+const ANDROID_LIMIT_S = 180; // screenrecord's own maximum
 const MIN_STEP_MS = 1600;  // VoiceOver moves in ~0.5 s; hold each step long enough to read
 
 /** Each recorder starts recording and returns a function that stops it and leaves the video at `file`. */
@@ -53,6 +54,7 @@ export const recorders = {
  */
 export async function recordWalk({ platform, url, out, title, serial, udid, walk = {}, log = console.log, connect = () => ATDriverClient.connect() }) {
   const at = await connect();
+  let stop = null;
   try {
     const caps = await at.newSession();
     platform ??= caps.platformName;
@@ -61,8 +63,8 @@ export async function recordWalk({ platform, url, out, title, serial, udid, walk
     if (platform === 'android') serial ??= device;
     else udid ??= device;
     title ??= `${caps.atName} · ${caps['talkover:browser']}`;
-    await at.navigate(new URL('/', url).toString()); // absorbs leftover notifications from earlier pages
-    let stop = null;
+    // Absorbs leftover notifications from earlier pages. It doesn't matter if this page doesn't exist.
+    await at.navigate(new URL('/', url).toString()).catch(() => {});
     let t0 = 0;
     const captions = [];
     const result = await walkPage(at, url, {
@@ -85,10 +87,14 @@ export async function recordWalk({ platform, url, out, title, serial, udid, walk
     await sleep(LEAD_OUT_MS);
     const end = (Date.now() - t0) / 1000;
     captions.forEach((c, i) => (c.end = captions[i + 1]?.start ?? end));
-    await stop?.();
+    if (platform === 'android' && end > ANDROID_LIMIT_S) log(`warning: Android stops recording after ${ANDROID_LIMIT_S / 60} minutes, so the end of this walk is not in the video`);
+    const finish = stop;
+    stop = null;
+    await finish();
     await fs.writeFile(`${out}.captions.json`, JSON.stringify({ title, url: result.url, ended: result.ended, captions }, null, 2));
     return { video: `${out}.raw.mp4`, captions: `${out}.captions.json`, ended: result.ended };
   } finally {
+    await stop?.().catch(() => {}); // the walk failed: don't leave the recorder running
     await at.close();
   }
 }

@@ -46,4 +46,5 @@ try {
   console.error(`talkover ${name}: ${err.message}`);
   process.exitCode = 1;
 }
-process.exit(); // don't wait for a connection that an error left open
+// Don't wait for a connection that an error left open, but do wait until a long report has gone through the pipe.
+process.stdout.write('', () => process.exit());

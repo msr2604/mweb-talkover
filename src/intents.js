@@ -2,7 +2,7 @@
 //
 // Phones have no keyboard, so instead of AT Driver's `pressKeys` we offer extension intents
 // (names carry the "talkover:" prefix, as the spec requires for extensions).
-// next / previous / activate match intents the AT Driver group is drafting (w3c/at-driver#103).
+// The AT Driver group is still deciding on its own intents (w3c/at-driver#103); ours keep the prefix until then.
 // Every intent becomes one gesture; each backend decides how to perform a gesture.
 
 export const Gesture = Object.freeze({

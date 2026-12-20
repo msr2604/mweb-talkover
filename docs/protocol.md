@@ -52,7 +52,9 @@ sequenceDiagram
     S->>P: turn the screen reader off
 ```
 
-Speech events arrive **before** the result of the command that caused them, so once the result arrives you have everything that was said.
+Speech events arrive **before** the result of the command that caused them. The result comes once the screen reader has answered and gone quiet. Speech that comes later on its own, like a status message, is sent when it happens.
+
+Commands run **one at a time**, in the order you send them. If a command may not have worked (a missed swipe, a page that didn't open), you get an error, never an empty result.
 
 ## 📨 Commands
 
@@ -70,11 +72,11 @@ Starts the screen reader. Only one session can run at a time.
   "talkover:device": "emulator-5554", "talkover:deviceId": "emulator-5554" } } }
 ```
 
-`atName`, `atVersion` and `platformName` are checked if you send them (case doesn't matter). Closing the WebSocket ends the session and turns the screen reader off.
+Every capability you send must match, or there is no session. Case doesn't matter, and `atVersion` can be a range like `">=17"`. Closing the WebSocket ends the session and turns the screen reader off.
 
 ### `talkover:browser.navigate`
 
-Opens a page in Chrome (Android) or Safari (iOS). It returns once the page is ready.
+Opens a page in Chrome (Android) or Safari (iOS). It returns once the page is ready, and fails if the page can't be opened or the screen reader's focus doesn't get to it.
 
 Browsers like to show a cached copy. If the page changes between runs, add a fresh query string (the walk tools do this for you).
 
@@ -103,13 +105,13 @@ Extra options:
 | Option | For | Meaning |
 |---|---|---|
 | `x`, `y` | `tap`, `doubleTap` | Where to touch, in screen pixels. The default is the center. |
-| `settleMs` | Android | How long to wait for speech after the gesture. The default is 1200. |
+| `settleMs` | both | How long to wait for speech after the gesture, at least. The default is 1200 on Android and 0 on iOS, where a move already waits for its speech. |
 
-> 💡 `next`, `previous` and `activate` follow the intents the AT Driver group is drafting ([w3c/at-driver#103](https://github.com/w3c/at-driver/issues/103)). They have the `talkover:` prefix until those are final.
+> 💡 The AT Driver group is still deciding which intents the standard should have ([w3c/at-driver#103](https://github.com/w3c/at-driver/issues/103)). Until then, ours have the `talkover:` prefix.
 
 ### `settings.*`
 
-`getSupportedSettings`, `getSettings` and `setSettings` work, but no settings are exposed yet, so each returns an empty list.
+No settings are exposed yet. `getSupportedSettings` and `getSettings` return an empty list, and naming a setting is an error.
 
 ## 📣 Event: `interaction.capturedOutput`
 
@@ -122,7 +124,9 @@ One event for each phrase the screen reader says:
 
 `talkover:hint` marks TalkBack's usage hints. VoiceOver puts its hints in the same phrase.
 
-`talkover:truncated` means the phrase was cut short. Apple's VoiceOver API returns at most 64 characters per phrase:
+`talkover:edge` marks the answer to a move when there is nothing further to move to (Android).
+
+`talkover:truncated` means the phrase was cut short. Apple's VoiceOver API returns at most 64 characters per phrase, and Android's log about 4,000:
 
 ```json
 { "method": "interaction.capturedOutput", "params": { "data": "Text input description You can enter up to 25 characters This is", "talkover:truncated": true } }
@@ -136,6 +140,10 @@ One event for each phrase the screen reader says:
 | `invalid session id` | A command was sent before `session.new` |
 | `unknown command` | The method doesn't exist |
 | `session not created` | A session is already running, the capabilities don't match, or the device isn't ready |
-| `unknown user intent` | The intent name doesn't exist |
+| `unknown user intent` | The intent doesn't exist, or this phone can't do it (`activate` on iOS) |
 | `cannot simulate keyboard interaction` | `pressKeys` was used |
-| `unknown error` | Something broke on the device (the message says what) |
+| `unknown error` | Something broke on the device, or it isn't certain that the command worked (the message says what) |
+
+## 🔒 Who can connect
+
+Only programs on your own computer. Web pages are refused (HTTP 403), because any website you have open could otherwise drive the phone and read what it says. To let your own page connect, start the server from a script with `startServer({ platform, allowedOrigins: ['http://localhost:3000'] })`.

@@ -1,32 +1,45 @@
-// Every page talkover opens is a new Chrome tab, so tabs pile up over many walks.
-// After a page opens, close every other tab through Chrome's DevTools socket (open whenever adb works).
+// Talk to Chrome through its DevTools socket (open whenever adb works), for the two things TalkBack can't tell us:
+// is the page really loaded, and which other tabs are open. Every page talkover opens is a new tab,
+// so the others are closed, or they would pile up walk after walk.
+import WebSocket from 'ws';
+import { ATDriverError, ErrorCode } from '../errors.js';
 import { run, sleep } from '../util.js';
 
 const DEVTOOLS_SOCKET = 'localabstract:chrome_devtools_remote';
 const TIMEOUT_MS = 3000;
-const TRIES = 10; // Chrome may announce its window before its DevTools socket is up
-const RETRY_MS = 500;
+const LOAD_TIMEOUT_MS = 20_000;
+const POLL_MS = 300; // Chrome may announce its window before its DevTools socket is up
+
+const PAGE_STATE = `JSON.stringify({ href: location.href, state: document.readyState,
+  status: performance.getEntriesByType('navigation')[0]?.responseStatus ?? 0 })`;
 
 /**
- * Which tabs to close so that only the page at `keepUrl` stays open.
- * Keeps the tab showing `keepUrl`; if none does (say, the page redirected), keeps the newest tab.
- * Closes nothing when it can't tell which tab is the newest.
+ * The tab that shows `url`. If none does (say, the page redirected), the newest tab,
+ * or null when it can't tell which tab is the newest.
  * @param {{ id: string, type: string, url: string }[]} targets   from DevTools /json/list
- * @returns {string[]} ids to close
  */
-export function tabsToClose(targets, keepUrl) {
+export function currentTab(targets, url) {
   const tabs = targets.filter((t) => t.type === 'page');
-  const href = (url) => { try { return new URL(url).href; } catch { return url; } };
-  let keep = tabs.find((t) => href(t.url) === href(keepUrl));
-  if (!keep) {
-    if (!tabs.length || !tabs.every((t) => /^\d+$/.test(t.id))) return [];
-    keep = tabs.reduce((a, b) => (Number(b.id) > Number(a.id) ? b : a)); // Chrome numbers its tabs in order
-  }
-  return tabs.filter((t) => t !== keep).map((t) => t.id);
+  const href = (u) => { try { return new URL(u).href; } catch { return u; } };
+  // Chrome numbers its tabs in order, so the highest number is the newest.
+  const newest = (list) => (list.length && list.every((t) => /^\d+$/.test(t.id))
+    ? list.reduce((a, b) => (Number(b.id) > Number(a.id) ? b : a)) : null);
+  const same = tabs.filter((t) => href(t.url) === href(url));
+  return newest(same) ?? same[0] ?? newest(tabs);
 }
 
-/** Close every Chrome tab except the one showing `keepUrl`. Returns how many were closed. */
-export async function closeOtherTabs({ adb, serial, keepUrl }) {
+/** Which tabs to close so that only the one showing `keepUrl` stays. @returns {string[]} ids */
+export function tabsToClose(targets, keepUrl) {
+  const keep = currentTab(targets, keepUrl);
+  return keep ? targets.filter((t) => t.type === 'page' && t !== keep).map((t) => t.id) : [];
+}
+
+/**
+ * Wait until Chrome has loaded `url`, then close every other tab.
+ * Throws an ATDriverError if Chrome shows its own error page instead; any other error means DevTools was not reachable.
+ * @returns {Promise<{ status: number, loaded: boolean }>}  status: the HTTP status, 0 if not known
+ */
+export async function settlePage({ adb, serial, url }) {
   const port = (await run(adb, ['-s', serial, 'forward', 'tcp:0', DEVTOOLS_SOCKET])).trim();
   if (!/^\d+$/.test(port)) throw new Error(`adb forward gave "${port}"`);
   try {
@@ -35,17 +48,45 @@ export async function closeOtherTabs({ adb, serial, keepUrl }) {
       if (!res.ok) throw new Error(`DevTools ${p}: HTTP ${res.status}`);
       return res;
     };
-    let targets;
-    for (let attempt = 1; !targets; attempt++) {
-      try { targets = await (await get('/json/list')).json(); } catch (err) {
-        if (attempt === TRIES) throw err;
-        await sleep(RETRY_MS);
+    const deadline = Date.now() + LOAD_TIMEOUT_MS;
+    let targets; let page; let problem;
+    do {
+      try {
+        targets = await (await get('/json/list')).json();
+        const tab = currentTab(targets, url);
+        page = tab && JSON.parse(await evaluate(`ws://127.0.0.1:${port}/devtools/page/${tab.id}`, PAGE_STATE));
+        if (page?.href.startsWith('chrome-error:')) {
+          throw new ATDriverError(ErrorCode.unknownError, `Chrome could not open ${url} (it shows its own error page)`);
+        }
+        if (page?.state === 'complete') break;
+      } catch (err) {
+        if (err instanceof ATDriverError) throw err;
+        problem = err;
       }
-    }
-    const ids = tabsToClose(targets, keepUrl);
-    for (const id of ids) await get(`/json/close/${encodeURIComponent(id)}`);
-    return ids.length;
+      await sleep(POLL_MS);
+    } while (Date.now() < deadline);
+    if (!targets) throw problem;
+    for (const id of tabsToClose(targets, url)) await get(`/json/close/${encodeURIComponent(id)}`);
+    return { status: page?.status ?? 0, loaded: page?.state === 'complete' };
   } finally {
     await run(adb, ['-s', serial, 'forward', '--remove', `tcp:${port}`]).catch(() => {});
   }
+}
+
+// Run one expression in a tab and return its value.
+function evaluate(endpoint, expression) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(endpoint, { handshakeTimeout: TIMEOUT_MS });
+    const timer = setTimeout(() => finish(reject, new Error('DevTools did not answer')), TIMEOUT_MS);
+    const finish = (settle, value) => { clearTimeout(timer); ws.terminate(); settle(value); };
+    ws.on('open', () => ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, returnByValue: true } })));
+    ws.on('message', (data) => {
+      const reply = JSON.parse(data);
+      if (reply.id !== 1) return;
+      const value = reply.result?.result?.value;
+      if (typeof value === 'string') finish(resolve, value);
+      else finish(reject, new Error('DevTools could not read the page'));
+    });
+    ws.on('error', (err) => finish(reject, err));
+  });
 }

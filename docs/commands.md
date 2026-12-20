@@ -34,14 +34,18 @@ next  3 Apple. Check box | (hint) Double-tap to toggle
 # ended: end-marker
 ```
 
-A walk stops by itself. The last line says why:
+A walk stops by itself. The last line says why. Only the first two mean the whole page was read:
 
 | Ended | Meaning |
 |---|---|
 | `end-marker` | The screen reader said your `--end` text |
 | `end-of-page` | The screen reader said there is nothing after this item |
-| `stuck` | The same thing was said 3 times in a row: focus can't move on |
-| `max-steps` | The limit was reached (`--max-steps`, default 60) |
+| `stuck` | The same thing was said 8 times in a row, so focus probably can't move on. ⚠️ |
+| `max-steps` | The limit was reached (`--max-steps`, default 60). ⚠️ |
+
+On **iOS** there is no signal for the end of a page: VoiceOver walks on into Safari's toolbar. So put a last line on your page and use `--end`.
+
+If something goes wrong on the way (the page didn't open, a swipe got lost, speech can't be read), the walk **fails** with a message. It never gives you a transcript with holes.
 
 Add `--json walk.json` to save the walk with timings.
 
@@ -56,7 +60,7 @@ npx talkover repeat checkbox.html radios.html buttons.html \
   --serve fixtures --platform android --end "Demo end" --out runs/talkback
 ```
 
-This saves one JSON file per walk in `runs/talkback/`. If a walk fails, the error is saved and the next page still runs.
+This saves one JSON file per walk in `runs/talkback/`. If a walk breaks on the way, it is started once more from the top of the page, and the saved file and the report say so. If it breaks again, the error is saved and the next page still runs.
 
 Run it again for the other phone with `--platform ios --out runs/voiceover`.
 
@@ -68,7 +72,7 @@ npx talkover report runs --out report.md
 
 The report has one section per screen reader (one per subfolder), with:
 
-- a table that shows how many runs of each page said exactly the same thing
+- a table that shows how many runs of each page said exactly the same thing, with a ⚠️ for runs that failed or stopped early
 - the transcript of each page
 - for runs that differ, the steps where they differ
 
@@ -77,7 +81,9 @@ The report has one section per screen reader (one per subfolder), with:
 | checkbox | 3/3             | 9     | end-marker         |
 ```
 
-A page where all runs agree is a result you can quote. A page where they don't needs a closer look first.
+A page that was read to its end, with all runs the same, is a result you can quote for this phone and these versions. Any other page needs a closer look first.
+
+For CI, add `--strict`: the command then fails unless every page passes that test.
 
 ## 🍎 `talkover build-ios`
 

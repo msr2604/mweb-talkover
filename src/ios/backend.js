@@ -19,6 +19,8 @@ const RUNNER_START_TIMEOUT_MS = 300_000; // first launch of the test runner can 
 // Apple's VoiceOver automation API returns at most this many characters per utterance.
 export const UTTERANCE_LIMIT = 64;
 const MOVE_RETRY_MS = 1500;
+const RUNNER_STOP_TIMEOUT_MS = 20_000;
+const MAX_SETTLE_MS = 60_000;
 const SAFARI = 'com.apple.mobilesafari';
 
 // Gesture -> runner op. Apple's VoiceOver automation API (Xcode 27) can only move and read.
@@ -36,10 +38,10 @@ export class IOSBackend extends Backend {
     super();
     if (!udid) throw new Error('--udid is required for ios (see: xcrun simctl list devices)');
     Object.assign(this, { udid, port, derivedData, log, debug }); // debug: xcodebuild's chatter
-    this.bridge = new Bridge();
+    this.bridge = null; // one per runner, so an old runner can't disturb a new one
   }
 
-  handleHttp(req, res) { return this.bridge.handleHttp(req, res); }
+  handleHttp(req, res) { return this.bridge?.handleHttp(req, res) ?? false; }
 
   async capabilities() {
     const { devices } = JSON.parse(await run('xcrun', ['simctl', 'list', 'devices', '-j']));
@@ -65,24 +67,33 @@ export class IOSBackend extends Backend {
     // ("has not loaded accessibility", xcodebuild exit 65). Start from a closed Safari instead.
     await run('xcrun', ['simctl', 'terminate', this.udid, SAFARI]).catch(() => {}); // not running is fine
 
-    this.runner = spawn('xcodebuild', [
+    const bridge = this.bridge = new Bridge((speech) => this.say(speech));
+    const runner = this.runner = spawn('xcodebuild', [
       'test-without-building', '-project', path.join(IOS_DIR, 'Talkover.xcodeproj'), '-scheme', 'Talkover',
       '-destination', `id=${this.udid}`, '-derivedDataPath', this.derivedData,
       '-only-testing:TalkoverUITests/TalkoverTests/testBridge',
-    ], { env: { ...process.env, TEST_RUNNER_TALKOVER_BRIDGE: `http://127.0.0.1:${this.port}/bridge` } });
-    this.runner.stdout.on('data', (d) => this.debug(`[xcodebuild] ${d.toString().trim().split('\n').pop()}`));
-    this.runner.on('exit', (code) => {
-      this.runner = null;
-      this.bridge.failAll(`the iOS runner stopped (xcodebuild exit ${code})`);
+    ], { env: { ...process.env, TEST_RUNNER_TALKOVER_BRIDGE: `http://127.0.0.1:${this.port}${bridge.path}` }, stdio: ['ignore', 'pipe', 'ignore'] });
+    runner.stdout.on('data', (d) => this.debug(`[xcodebuild] ${d.toString().trim().split('\n').pop()}`));
+    this.runnerGone = new Promise((resolve) => {
+      runner.on('error', (err) => { bridge.close(`the iOS runner did not start: ${err.message}`); resolve(); });
+      runner.on('exit', (code) => { bridge.close(`the iOS runner stopped (xcodebuild exit ${code})`); resolve(); });
     });
 
-    await this.bridge.send('hello', {}, RUNNER_START_TIMEOUT_MS);
+    await bridge.send('hello', {}, RUNNER_START_TIMEOUT_MS);
   }
 
+  cancel() { this.bridge?.failAll('the session ended'); }
+
+  // Wait until the runner is really gone. Two runners on one simulator break each other.
   async stop() {
-    if (!this.runner) return;
+    const { runner } = this;
+    if (!runner) return;
+    this.runner = null;
     await this.bridge.send('stop', {}, 30_000).catch(() => {});
-    this.runner?.kill();
+    for (const signal of [null, 'SIGTERM', 'SIGKILL']) {
+      if (signal) runner.kill(signal);
+      if (await Promise.race([this.runnerGone.then(() => true), sleep(RUNNER_STOP_TIMEOUT_MS)])) return;
+    }
   }
 
   // VoiceOver is turned on here, after the page loads, so its focus starts in the page (see TalkoverTests.swift).
@@ -91,11 +102,13 @@ export class IOSBackend extends Backend {
     this.say(speech);
   }
 
-  async gesture(gesture) {
+  async gesture(gesture, { settleMs = 0 } = {}) {
     const op = GESTURE_TO_OP[gesture];
     if (!op) throw new ATDriverError(ErrorCode.invalidArgument, `gesture ${gesture} is not supported on iOS yet`);
     const { speech } = await this.#move(op);
     this.say(speech);
+    // The runner reports what VoiceOver says on its own (live regions) while it waits for the next command.
+    if (settleMs) await sleep(Math.min(settleMs, MAX_SETTLE_MS));
   }
 
   // Now and then VoiceOver refuses the first move after a page opens ("Failed to send moveForward command").

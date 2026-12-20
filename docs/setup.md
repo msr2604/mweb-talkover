@@ -23,7 +23,7 @@ emulator -avd <your-avd> -no-window -no-audio &
 
 > 💡 If you start with `-no-snapshot-save`, the settings above are kept only if they were saved in an earlier snapshot. When in doubt, boot once normally after setup.
 
-> ⚠️ **New or wiped emulator?** Do the checklist again. A recreated emulator (or "Wipe Data") forgets Chrome's welcome screens and resets TalkBack's Log output level, so every step would say `(nothing)`.
+> ⚠️ **New or wiped emulator?** Do the checklist again. A recreated emulator (or "Wipe Data") forgets Chrome's welcome screens and resets TalkBack's Log output level, so sessions won't start.
 
 ## 🍎 iOS
 
@@ -38,13 +38,24 @@ Build again after updating Xcode or reinstalling mweb-talkover (the build lives 
 
 If exactly one simulator is booted, `talkover` uses it. Otherwise pass `--udid`. A simulator that is off gets booted for you (this adds about 30 s).
 
+## 📦 Use it in your own project
+
+It is not on npm, so install a version from GitHub:
+
+```bash
+npm install github:msr2604/mweb-talkover#v0.3.0
+npx talkover --help
+```
+
 ## 🩺 Common problems
 
 | 😖 What you see | ✅ What to do |
 |---|---|
-| Android: every step says `(nothing)` | The speech log is off. Set TalkBack's Log output level to **Verbose** (see above). With `--verbose`, the server also warns about this. |
+| Android: `its speech is not in the log` | Set TalkBack's Log output level to **Verbose** (see above). |
+| Android: `did not notice the swipe`, or `took the swipe for a finger exploring` | The computer is too busy, or TalkBack is frozen. Close other heavy programs and run it again. |
 | Android: gestures do nothing | Make sure `~/.emulator_console_auth_token` exists. The emulator creates it on first start. |
-| Android: `TalkBack focus may not be on the page` | `navigate` restarts Chrome and retries once on its own. If it fails twice, Chrome's welcome screens or a popup may be showing. Open Chrome once with TalkBack off and close them. |
+| Android: `focus did not get to the page` | Chrome's welcome screens or a popup may be in front. Open Chrome once with TalkBack off and close them. |
+| `adb not found` | Set `ANDROID_HOME` to your Android SDK folder. |
 | Android: TalkBack is stuck on after a crash | `adb shell settings put secure accessibility_enabled 0` |
 | iOS: `iOS runner is not built yet` | Run `npx talkover build-ios --udid <udid>`. |
 | iOS: the first session takes a minute | That's normal. Xcode starts its test runner the first time. |

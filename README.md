@@ -4,7 +4,7 @@
 
 **Ever wondered what your website actually *sounds like* with a screen reader?** 🤔
 
-`talkover` drives the real **TalkBack** and **VoiceOver** through your web page and writes down every word they say. No phone needed: it uses the Android emulator and the iOS Simulator, and speaks the standard [W3C AT Driver](https://w3c.github.io/at-driver/) protocol.
+`talkover` drives the real **TalkBack** and **VoiceOver** through your web page and writes down what they say, item by item. No phone needed: it uses the Android emulator and the iOS Simulator, and speaks the standard [W3C AT Driver](https://w3c.github.io/at-driver/) protocol.
 
 | <img src="https://cdn.simpleicons.org/android/3DDC84" alt="" height="32"><br>TalkBack · Chrome | <img src="https://cdn.simpleicons.org/apple/000000/ffffff" alt="" height="32"><br>VoiceOver · Safari |
 |:---:|:---:|
@@ -17,6 +17,7 @@
 You'll need Node 22+, plus the Android emulator or Xcode 27+. First do the [one-time setup](docs/setup.md) 🛠️.
 
 ```bash
+git clone https://github.com/msr2604/mweb-talkover && cd mweb-talkover
 npm install
 npx talkover walk checkbox.html --serve fixtures --platform android   # or: --platform ios
 ```
@@ -28,6 +29,8 @@ next  3 Apple. Check box | (hint) Double-tap to toggle
 next  4 checked. Pear. Check box | (hint) Double-tap to toggle
 ```
 
+> `talkover` is not on npm. Run `npx talkover` inside this folder, or in a project where you [installed it from GitHub](docs/setup.md#-use-it-in-your-own-project).
+
 Any URL works too: `npx talkover walk https://example.com/ --platform ios`.
 
 ## 🧰 What it can do
@@ -35,7 +38,7 @@ Any URL works too: `npx talkover walk https://example.com/ --platform ios`.
 | Command | What you get |
 |---|---|
 | `talkover walk` | The transcript of one page, top to bottom |
-| `talkover repeat` + `talkover report` | Many pages walked several times, and a report that shows if the runs agree |
+| `talkover repeat` + `talkover report` | Many pages walked several times, and a report that shows if the runs agree. `--strict` makes it a CI check |
 | `talkover record` | A captioned video and GIF of the walk, like the ones above |
 | `talkover serve` | The plain AT Driver server, for your own client |
 

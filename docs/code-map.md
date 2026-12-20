@@ -36,11 +36,11 @@ The rules:
 | `src/tools/static.js` | A tiny no-cache file server for local pages |
 | `src/start.js` | Picks the backend for a platform and starts the server |
 | `src/client.js` | A small AT Driver client for scripts and tests |
-| `src/server.js` | Accepts connections, checks messages, runs one session at a time, forwards speech as events |
+| `src/server.js` | Decides who may connect, checks messages, runs one session and one command at a time, forwards speech as events |
 | `src/commands.js` | Settings, intents and navigate, checked and handed to the backend |
 | `src/intents.js` | Turns intents into gestures (`talkover:next` → `swipeRight`) |
-| `src/backend.js` | The base class: `capabilities`, `start`, `stop`, `navigate`, `gesture`, and the `output` event |
-| `src/android/` | `backend.js`, `emulator-console.js` (fake finger touches), `talkback-log.js` (speech from logcat), `chrome-tabs.js` (closes old tabs) |
+| `src/backend.js` | The base class: `capabilities`, `start`, `cancel`, `stop`, `navigate`, `gesture`, and the `output` event |
+| `src/android/` | `backend.js`, `emulator-console.js` (fake finger touches), `talkback-log.js` (speech, swipes and focus from logcat), `chrome-tabs.js` (is the page loaded; closes old tabs) |
 | `src/ios/` | `backend.js`, `bridge.js` (command queue over HTTP), `simulator.js` (boot and find simulators) |
 | `ios/TalkoverUITests` | The Swift test that runs inside the simulator and drives VoiceOver |
 
@@ -64,6 +64,8 @@ export class MyBackend extends Backend {
 
 Then add it to `src/start.js`. The server, protocol, client and tools stay the same.
 
+The most important rule: **if you are not sure that a step worked, throw.** A transcript with a hole in it is worse than no transcript.
+
 ## 🧪 Tests
 
 ```bash
@@ -72,12 +74,12 @@ npm test
 
 | Test | What it checks |
 |---|---|
-| `test/server.test.js` | Protocol rules and errors, one session at a time, and cleanup when a start fails or a client disconnects |
-| `test/android.test.js` | Log parsing, hint order, and the emulator console (against a fake console) |
-| `test/ios-bridge.test.js` | The command queue, results, errors and timeouts (against a fake runner) |
+| `test/server.test.js` | Protocol rules and errors, who may connect, bad input, one session and one command at a time, and cleanup |
+| `test/android.test.js` | Reading real TalkBack logs (`test/data/`), and the real Android backend against a pretend phone (`test/fake-phone.js`) |
+| `test/ios-bridge.test.js` | The command queue, and the real iOS backend against a pretend Xcode |
 | `test/tools.test.js` | Walks, repeats and reports against a scripted fake screen reader; the page server |
 
-The tests need no phone. To try the real thing, see the [quick start](../README.md#-quick-start).
+The tests need no phone, so they can't notice when TalkBack, Chrome or Xcode changes. After an update, and before a release, walk the demo pages on both phones too. To try the real thing, see the [quick start](../README.md#-quick-start).
 
 The demo GIFs in the README are made with `talkover record`:
 

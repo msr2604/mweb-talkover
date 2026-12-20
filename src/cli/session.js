@@ -1,7 +1,12 @@
 // Shared by the commands that drive a phone: start (or find) a server, serve local pages, clean up on exit.
+import fs from 'node:fs';
+import path from 'node:path';
 import { ATDriverClient } from '../client.js';
 import { startServer, hostFor, PLATFORMS, DEFAULT_PORT } from '../start.js';
 import { servePages } from '../tools/static.js';
+
+/** Ctrl-C, kill, or the terminal window closing. */
+export const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 
 export const sessionOptions = {
   platform: { type: 'string' },
@@ -33,7 +38,7 @@ export async function prepare(values) {
   const cleanup = [];
   const close = async () => { for (const fn of cleanup.splice(0).reverse()) await fn(); };
   // Ctrl-C or kill: turn the screen reader off before exiting.
-  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, async () => { await close(); process.exit(130); });
+  for (const signal of STOP_SIGNALS) process.once(signal, async () => { await close(); process.exit(130); });
 
   try {
     let url = endpoint;
@@ -50,9 +55,21 @@ export async function prepare(values) {
       const pages = await servePages(values.serve);
       cleanup.push(pages.close);
       const base = `http://${hostFor(platform)}:${pages.port}/`;
-      pageUrl = (page) => (/^https?:\/\//.test(page) ? page : new URL(page.replace(/^\/+/, ''), base).toString());
+      pageUrl = (page) => {
+        if (/^https?:\/\//.test(page)) return page;
+        const target = new URL(page.replace(/^\/+/, ''), base);
+        const file = path.join(values.serve, decodeURIComponent(target.pathname), target.pathname.endsWith('/') ? 'index.html' : '');
+        if (!fs.existsSync(file)) throw new Error(`there is no ${file}`); // or the phone would read out "not found"
+        return target.toString();
+      };
     }
-    return { platform, connect: () => ATDriverClient.connect(url), pageUrl, close };
+    const connect = async () => {
+      const at = await ATDriverClient.connect(url);
+      // With --endpoint, make sure the server really drives the phone that --platform names.
+      if (platform) { const newSession = at.newSession.bind(at); at.newSession = (want) => newSession({ platformName: platform, ...want }); }
+      return at;
+    };
+    return { platform, connect, pageUrl, close };
   } catch (err) {
     await close();
     throw err;
@@ -62,6 +79,13 @@ export async function prepare(values) {
 /** --end "Fixture end" -> a RegExp that matches that text. */
 export function endMarker(text) {
   return text ? new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) : undefined;
+}
+
+/** "--repeats 3" -> 3. Throws on anything that is not a whole number above 0. */
+export function count(values, name) {
+  const n = Number(values[name]);
+  if (!Number.isInteger(n) || n < 1) throw new Error(`--${name} must be a whole number above 0 (got ${values[name]})`);
+  return n;
 }
 
 export function describe(caps) {

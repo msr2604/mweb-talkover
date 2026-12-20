@@ -1,0 +1,5 @@
+12-15 17:27:47.005  3584  3584 D talkback: Actors: act() eventId=type:EVENT_TYPE_ACCESSIBILITY subtype:TYPE_VIEW_ACCESSIBILITY_FOCUSED displayId:0 time:1260362 part=Part= speech= action=SPEAK  text="line one
+12-15 17:27:47.005  3584  3584 D talkback: Actors: line two
+12-15 17:27:47.005  3584  3584 D talkback: Actors: Note: line three. Edit box"  options= earcons=[2132017181]  haptics=[2130903132]  queueMode=INTERRUPT/FLUSH_ALL  flags=FLAG_FORCE_FEEDBACK_EVEN_IF_AUDIO_PLAYBACK_ACTIVE,FLAG_FORCE_FEEDBACK_EVEN_IF_MICROPHONE_ACTIVE,FLAG_FORCE_FEEDBACK_EVEN_IF_SSB_ACTIVE,FLAG_FORCE_FEEDBACK_EVEN_IF_PHONE_CALL_ACTIVE,FLAG_ADVANCE_CONTINUOUS_READING,FLAG_NO_DEVICE_SLEEP,FLAG_INLINE_FORMATTING  speechParams=Bundle[{pitch=1.0}]  nonSpeechParams=Bundle[{}]    hint= null  hintSpeakOptions= null    
+12-15 17:27:47.005  3584  3584 V talkback: TextFormattingInfo: TextFormattingInfo from previous chunk= [  ]  diffInfos=[]  selfInfos=[]   with inlineFeedbackHistory= null, options= 0
+12-15 17:27:47.005  3584  3584 V talkback: TextFormattingInfo: TextFormattingInfo from current chunk= [  START=0  END=34  ]  diffInfos=[]  selfInfos=[]   with previousInfos= [], options= 0

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from '../src/server.js';
+import net from 'node:net';
+import WebSocketClient from 'ws';
+import { createServer, versionMatches } from '../src/server.js';
 import { Backend } from '../src/backend.js';
 import { Gesture } from '../src/intents.js';
 import { ATDriverClient } from '../src/client.js';
@@ -15,7 +17,9 @@ class FakeBackend extends Backend {
   async start() { this.calls.push('start'); await sleep(this.startDelay); if (this.failStart) throw new Error('boom'); }
   async stop() { this.calls.push('stop'); }
   async navigate(url) { this.calls.push(`navigate ${url}`); this.speak('Page'); }
-  async gesture(g, o) { this.calls.push(`${g} ${JSON.stringify(o)}`); this.speak(`did ${g}`); this.speak('a hint', { hint: true }); this.speak('cut', { truncated: true }); }
+  cancel() { this.cancelled = true; }
+  gestureDelay = 0;
+  async gesture(g, o) { this.calls.push(`${g} ${JSON.stringify(o)}`); await sleep(this.gestureDelay); if (this.gestureDelay) this.calls.push('done'); this.speak(`did ${g}`); this.speak('a hint', { hint: true }); this.speak('cut', { truncated: true }); }
 }
 
 async function setup(t) {
@@ -34,7 +38,7 @@ test('session, intents and captured output', async (t) => {
   const { backend, connect } = await setup(t);
   const at = await connect();
   const heard = [];
-  at.on('output', ({ at: time, ...o }) => { assert.ok(time > 0); heard.push(o); });
+  at.on('output', ({ at: time, edge, ...o }) => { assert.ok(time > 0 && edge === false); heard.push(o); });
 
   const caps = await at.newSession({ atName: 'talkback', platformName: 'Android' });
   assert.equal(caps.atName, 'TalkBack');
@@ -120,4 +124,98 @@ test('disconnect stops the screen reader, even mid-start', async (t) => {
   await sleep(150);
   assert.deepEqual(backend.calls, ['start', 'stop']);
   assert.equal(await code((await connect()).newSession()), 'ok', 'server is free again');
+});
+
+// Connect like a web page would: with an Origin header.
+const connectAs = (url, headers) => new Promise((resolve) => {
+  const ws = new WebSocketClient(url, { headers });
+  ws.on('open', () => { ws.close(); resolve('open'); });
+  ws.on('unexpected-response', (req, res) => { req.destroy(); resolve(res.statusCode); });
+  ws.on('error', () => {});
+});
+
+test('websites cannot connect, unless they are allowed', async (t) => {
+  const { url } = await setup(t);
+  assert.equal(await connectAs(url, {}), 'open');
+  assert.equal(await connectAs(url, { Origin: 'https://evil.example' }), 403);
+  assert.equal(await connectAs(url, { Origin: 'null' }), 403);
+  assert.equal(await connectAs(url, { Host: 'evil.example:4382' }), 403);
+  assert.equal(await connectAs(url.replace('/session', '/other'), {}), 404);
+  assert.equal((await fetch(url.replace('ws:', 'http:'), { headers: { Origin: 'https://evil.example' } })).status, 403);
+
+  const open = await createServer({ backend: new FakeBackend(), port: 0, allowedOrigins: ['http://localhost:3000'] });
+  t.after(() => open.close());
+  assert.equal(await connectAs(`ws://127.0.0.1:${open.address().port}/session`, { Origin: 'http://localhost:3000' }), 'open');
+});
+
+test('bad input does not crash the server', async (t) => {
+  const { url, connect } = await setup(t);
+  const { port } = new URL(url);
+  for (const path of ['//', '/%', 'http://[']) {
+    for (const upgrade of ['', 'Connection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n']) {
+      const socket = net.connect(Number(port), '127.0.0.1');
+      socket.on('error', () => {});
+      socket.write(`GET ${path} HTTP/1.1\r\nHost: localhost\r\n${upgrade}\r\n`);
+      await sleep(20);
+      socket.destroy();
+    }
+  }
+  const ws = new WebSocketClient(url);
+  await new Promise((r) => ws.on('open', r));
+  ws.on('error', () => {});
+  const closed = new Promise((r) => ws.on('close', r));
+  ws.send('x'.repeat(2 << 20));
+  assert.equal(await closed, 1009, 'a message that is too big ends only that connection');
+  assert.equal(await code((await connect()).newSession()), 'ok');
+});
+
+test('commands run one at a time, and the rest is dropped when the client leaves', async (t) => {
+  const { backend, connect } = await setup(t);
+  backend.gestureDelay = 30;
+  const at = await connect();
+  await at.newSession();
+  await Promise.all([at.next(), at.next()]);
+  const each = [`${Gesture.swipeRight} {}`, 'done'];
+  assert.deepEqual(backend.calls, ['start', ...each, ...each]);
+
+  backend.calls = [];
+  at.next().catch(() => {});
+  at.next().catch(() => {});
+  await sleep(10);
+  await at.close();
+  const next = await connect();
+  await next.newSession();
+  assert.deepEqual(backend.calls, [...each, 'stop', 'start'], 'the running command ends before the next session starts');
+  assert.ok(backend.cancelled);
+  await at.next().then(() => assert.fail(), (err) => assert.match(err.message, /connection closed/));
+});
+
+test('a refused session does not touch the screen reader', async (t) => {
+  const { backend, connect } = await setup(t);
+  assert.equal(await code((await connect()).newSession({ atName: 'NVDA' })), 'session not created');
+  assert.deepEqual(backend.calls, []);
+  const unused = new FakeBackend();
+  await (await createServer({ backend: unused, port: 0 })).shutdown();
+  assert.deepEqual(unused.calls, []);
+});
+
+test('capabilities: version ranges, extension capabilities and wrong types', async (t) => {
+  const { connect } = await setup(t);
+  const attempt = async (want) => { const at = await connect(); const result = await code(at.newSession(want)); await at.close(); await sleep(20); return result; };
+  assert.equal(await attempt({ atVersion: '>=17' }), 'ok');
+  assert.equal(await attempt({ atVersion: '>17' }), 'session not created');
+  assert.equal(await attempt({ 'talkover:device': 'other' }), 'session not created');
+  assert.equal(await attempt({ atName: 5 }), 'invalid argument');
+  assert.equal(await attempt([]), 'invalid argument');
+  assert.ok(versionMatches('<18', '17.0.0.889') && versionMatches('>=17.0', '17') && !versionMatches('<17', '17.0.0.889'));
+});
+
+test('an unknown method says so, even without params', async (t) => {
+  const { url } = await setup(t);
+  const ws = new WebSocket(url);
+  await new Promise((r) => (ws.onopen = r));
+  const reply = new Promise((r) => (ws.onmessage = (e) => r(JSON.parse(e.data))));
+  ws.send(JSON.stringify({ id: 1, method: 'nope' }));
+  assert.equal((await reply).error, 'unknown command');
+  ws.close();
 });

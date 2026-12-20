@@ -33,6 +33,8 @@ export class ATDriverClient extends EventEmitter {
   call(method, params = {}) {
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
+      // After a disconnect nobody will answer, so fail now instead of waiting forever.
+      if (this.ws.readyState !== WebSocket.OPEN) return reject(new Error('connection closed'));
       this.pending.set(id, { resolve, reject });
       this.ws.send(JSON.stringify({ id, method, params }));
     });
@@ -62,9 +64,10 @@ export class ATDriverClient extends EventEmitter {
 
   #onMessage(msg) {
     if (msg.method === 'interaction.capturedOutput') {
-      // `at`: when the client got it (ms since 1970). `truncated`: the screen reader's API cut the text short.
-      const { data, 'talkover:hint': hint, 'talkover:truncated': truncated } = msg.params;
-      this.emit('output', { data, hint: Boolean(hint), truncated: Boolean(truncated), at: Date.now() });
+      // `at`: when the client got it (ms since 1970). `truncated`: the text was cut short.
+      // `edge`: the screen reader found nothing further to move to.
+      const { data, 'talkover:hint': hint, 'talkover:truncated': truncated, 'talkover:edge': edge } = msg.params;
+      this.emit('output', { data, hint: Boolean(hint), truncated: Boolean(truncated), edge: Boolean(edge), at: Date.now() });
       return;
     }
     const waiting = this.pending.get(msg.id);

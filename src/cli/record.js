@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import { recordWalk } from '../tools/record.js';
 import { captionVideo } from '../tools/caption.js';
-import { sessionOptions, SESSION_USAGE, prepare, endMarker } from './session.js';
+import { sessionOptions, SESSION_USAGE, prepare, endMarker, count } from './session.js';
 
 export const usage = `talkover record <url-or-page> --out <name> --platform android|ios [options]
 
@@ -28,12 +28,13 @@ export const options = {
 
 export async function run({ values, positionals }) {
   if (positionals.length !== 1 || !values.out) throw new Error('give one page, and --out <name>');
+  const maxSteps = count(values, 'max-steps');
   const session = await prepare(values);
   try {
     const { video, captions } = await recordWalk({
       platform: session.platform, serial: values.serial, udid: values.udid, connect: session.connect,
       url: session.pageUrl(positionals[0]), out: values.out, title: values.title,
-      walk: { end: endMarker(values.end), maxSteps: Number(values['max-steps']) },
+      walk: { end: endMarker(values.end), maxSteps },
     });
     await session.close(); // the phone is free again while the video is made
     console.log(await captionVideo({

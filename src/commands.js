@@ -30,7 +30,9 @@ export function sessionCommands(backend) {
       if (!EXTENSION_INTENTS.includes(name)) throw new ATDriverError(ErrorCode.unknownUserIntent, `unknown user intent ${name}`);
       const gesture = gestureFor(name, params);
       if (!backend.supportedGestures.has(gesture)) {
-        throw new ATDriverError(ErrorCode.invalidArgument, `gesture ${gesture} is not supported here (have ${[...backend.supportedGestures].join(', ')})`);
+        // An intent this phone can't do is unknown here. A gesture it can't do is a wrong argument of a known intent.
+        const code = name === 'talkover:gesture' ? ErrorCode.invalidArgument : ErrorCode.unknownUserIntent;
+        throw new ATDriverError(code, `gesture ${gesture} is not supported here (have ${[...backend.supportedGestures].join(', ')})`);
       }
       for (const key of ['x', 'y', 'settleMs']) {
         if (params[key] !== undefined && !(Number.isFinite(params[key]) && params[key] >= 0)) {

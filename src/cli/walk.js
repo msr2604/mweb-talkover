@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
-import { walkPage, stepText } from '../tools/walk.js';
-import { sessionOptions, SESSION_USAGE, prepare, endMarker, describe } from './session.js';
+import { walkPage, stepText, COMPLETE } from '../tools/walk.js';
+import { sessionOptions, SESSION_USAGE, prepare, endMarker, describe, count } from './session.js';
 
 export const usage = `talkover walk <url-or-page> --platform android|ios [options]
 
@@ -20,6 +20,7 @@ export const options = {
 
 export async function run({ values, positionals }) {
   if (positionals.length !== 1) throw new Error('give one page to walk');
+  const maxSteps = count(values, 'max-steps');
   const session = await prepare(values);
   try {
     const at = await session.connect();
@@ -27,10 +28,11 @@ export async function run({ values, positionals }) {
     console.log(`# ${describe(caps)}`);
     const result = await walkPage(at, session.pageUrl(positionals[0]), {
       end: endMarker(values.end),
-      maxSteps: Number(values['max-steps']),
+      maxSteps,
       onStep: (step, i) => console.log(`${step.action === 'open' ? 'open   ' : `next ${String(i).padStart(2)}`} ${stepText(step)}`),
     });
     console.log(`# ended: ${result.ended}`);
+    if (!COMPLETE.has(result.ended)) console.error('[talkover] the walk may not have reached the end of the page (see docs/commands.md)');
     if (values.json) await fs.writeFile(values.json, JSON.stringify({ caps, ...result }, null, 2));
     await at.close();
   } finally {
