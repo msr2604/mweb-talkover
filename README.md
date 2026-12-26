@@ -17,9 +17,8 @@
 You'll need Node 22+, plus the Android emulator or Xcode 27+. First do the [one-time setup](docs/setup.md) 🛠️.
 
 ```bash
-git clone https://github.com/msr2604/mweb-talkover && cd mweb-talkover
-npm install
-npx talkover walk checkbox.html --serve fixtures --platform android   # or: --platform ios
+npm install mweb-talkover
+npx talkover walk checkbox.html --serve node_modules/mweb-talkover/fixtures --platform android   # or: --platform ios
 ```
 
 That one command starts the screen reader, opens the page, swipes through it and prints the transcript 🎧:
@@ -29,7 +28,7 @@ next  3 Apple. Check box | (hint) Double-tap to toggle
 next  4 checked. Pear. Check box | (hint) Double-tap to toggle
 ```
 
-> `talkover` is not on npm. Run `npx talkover` inside this folder, or in a project where you [installed it from GitHub](docs/setup.md#-use-it-in-your-own-project).
+> ⚠️ Install `mweb-talkover` first. The npm package named just `talkover` is a different tool by another developer, and `npx talkover` fetches that one if ours is not installed in the folder.
 
 Any URL works too: `npx talkover walk https://example.com/ --platform ios`.
 

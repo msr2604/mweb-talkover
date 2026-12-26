@@ -83,8 +83,8 @@ export function createServer({ backend, port = 4382, host = '127.0.0.1', allowed
     try { msg = isBinary ? undefined : JSON.parse(raw.toString()); } catch { /* handled below */ }
     const { id, method, params } = msg ?? {};
     const validId = Number.isInteger(id) && id >= 0;
-    if (validId && typeof method === 'string' && !knownMethods.has(method)) {
-      return sendError(ws, id, ErrorCode.unknownCommand, `unknown command ${method}`);
+    if (typeof method === 'string' && !knownMethods.has(method)) {
+      return sendError(ws, validId ? id : null, ErrorCode.unknownCommand, `unknown command ${method}`);
     }
     if (!validId || typeof method !== 'string' || typeof params !== 'object' || params === null || Array.isArray(params)) {
       return sendError(ws, validId ? id : null, ErrorCode.invalidArgument, 'expected a JSON object {id, method, params}');

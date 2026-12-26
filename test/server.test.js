@@ -210,12 +210,15 @@ test('capabilities: version ranges, extension capabilities and wrong types', asy
   assert.ok(versionMatches('<18', '17.0.0.889') && versionMatches('>=17.0', '17') && !versionMatches('<17', '17.0.0.889'));
 });
 
-test('an unknown method says so, even without params', async (t) => {
+test('an unknown method says so, even without params or id', async (t) => {
   const { url } = await setup(t);
   const ws = new WebSocket(url);
   await new Promise((r) => (ws.onopen = r));
-  const reply = new Promise((r) => (ws.onmessage = (e) => r(JSON.parse(e.data))));
+  const replies = [];
+  ws.onmessage = (e) => replies.push(JSON.parse(e.data));
   ws.send(JSON.stringify({ id: 1, method: 'nope' }));
-  assert.equal((await reply).error, 'unknown command');
+  ws.send(JSON.stringify({ method: 'nope', params: {} }));
+  await sleep(50);
+  assert.deepEqual(replies.map((r) => [r.id, r.error]), [[1, 'unknown command'], [null, 'unknown command']]);
   ws.close();
 });

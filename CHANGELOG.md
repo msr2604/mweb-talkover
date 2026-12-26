@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- An unknown command without an `id` now gets `unknown command`, as the AT Driver spec says. Before, it got `invalid argument`
+- Docs: install from npm (`npm install mweb-talkover`)
 - Android: test on another Chromium-based browser with `TALKOVER_BROWSER_PACKAGE` (for example a Chromium build). Reports name the browser.
 
 ## 0.3.0 (2026-12-19)
