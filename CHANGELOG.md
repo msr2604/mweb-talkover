@@ -1,6 +1,6 @@
 # 📝 Changelog
 
-## Unreleased
+## 0.3.1 (2026-12-28)
 
 - An unknown command without an `id` now gets `unknown command`, as the AT Driver spec says. Before, it got `invalid argument`
 - Docs: install from npm (`npm install mweb-talkover`)

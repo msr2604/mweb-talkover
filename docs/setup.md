@@ -25,7 +25,7 @@ emulator -avd <your-avd> -no-window -no-audio &
 
 > ⚠️ **New or wiped emulator?** Do the checklist again. A recreated emulator (or "Wipe Data") forgets Chrome's welcome screens and resets TalkBack's Log output level, so sessions won't start.
 
-**Test on Chromium instead of Chrome** (to try a newer browser without signing in to the Play Store). This is newer than 0.3.0, so [install from GitHub](#-use-it-in-your-own-project):
+**Test on Chromium instead of Chrome** (to try a newer browser without signing in to the Play Store), from version 0.3.1:
 - Install a Chromium build, then run with `TALKOVER_BROWSER_PACKAGE=org.chromium.chrome`.
 - Give it the local network permission, or every page fails with `ERR_LOCAL_NETWORK_PERMISSION_MISSING`:
   ```bash
