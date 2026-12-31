@@ -1,5 +1,9 @@
 # 📝 Changelog
 
+## Unreleased
+
+- Docs: the two clips in the README have the spoken words in their alt text
+
 ## 0.3.1 (2026-12-28)
 
 - An unknown command without an `id` now gets `unknown command`, as the AT Driver spec says. Before, it got `invalid argument`

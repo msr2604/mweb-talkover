@@ -8,9 +8,9 @@
 
 | <img src="https://cdn.simpleicons.org/android/3DDC84" alt="" height="32"><br>TalkBack · Chrome | <img src="https://cdn.simpleicons.org/apple/000000/ffffff" alt="" height="32"><br>VoiceOver · Safari |
 |:---:|:---:|
-| <img src="docs/images/talkback-demo.gif" alt="TalkBack demo" width="220"> | <img src="docs/images/voiceover-demo.gif" alt="VoiceOver demo" width="220"> |
+| <img src="docs/images/talkback-demo.gif" alt="TalkBack walks the checkbox demo page. It says: Demo start, heading 1. Native fruit. Apple, Check box. checked, Pear, Check box. Custom fruit. Plum, Check box. checked, Fig, Check box. Demo end. After each checkbox comes the hint: Double-tap to toggle." width="220"> | <img src="docs/images/voiceover-demo.gif" alt="VoiceOver walks the same page. It says: Native fruit, Form start. Apple, Checkbox, unchecked. Pear, Checkbox, checked. Custom fruit. Plum, Checkbox, unchecked. Fig, Checkbox, checked. Demo end, end, main. After each checkbox comes: Double tap to toggle setting." width="220"> |
 
-*Same page, two screen readers, two different stories.* 👀
+*Same page, two screen readers, two different stories.* 👀 For the empty Apple box, VoiceOver says "unchecked". TalkBack 17.0 doesn't mention it.
 
 ## 🚀 Quick start
 
